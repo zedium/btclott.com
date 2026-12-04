@@ -20,7 +20,6 @@ class PaymentService
         private readonly string $callbackUrl,
     ) {
     }
-
     public function createPayment(Order $order): Payment
     {
         if ($order->getStatus() !== OrderStatus::PENDING) {
