@@ -1,0 +1,25 @@
+
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}ویرایش قرعه‌کشی{% endblock %}
+
+{% block body %}
+    <section class="content-header">
+        <div class="container-fluid">
+            <h1>ویرایش قرعه‌کشی: {{ draw.title }}</h1>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+
+            {% include 'admin/draw/_form.html.twig' with {
+                draw: draw,
+                errors: errors,
+                action: path('app_admin_draw_edit', {id: draw.id}),
+                csrfTokenId: 'draw_edit_' ~ draw.id
+            } %}
+
+        </div>
+    </section>
+{% endblock %}

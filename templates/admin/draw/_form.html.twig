@@ -1,0 +1,116 @@
+
+{% if errors is not empty %}
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">اطلاعات قرعه‌کشی</h3>
+    </div>
+
+    <form method="post" action="{{ action }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfTokenId) }}">
+
+        <div class="card-body">
+
+            <div class="form-group">
+                <label for="title">عنوان قرعه‌کشی</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="title"
+                    name="title"
+                    maxlength="150"
+                    required
+                    value="{{ draw.title ?? '' }}"
+                    placeholder="مثلاً Win 1 Bitcoin"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="slug">شناسه عمومی (Slug)</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="slug"
+                    name="slug"
+                    maxlength="120"
+                    pattern="[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*"
+                    required
+                    value="{{ draw.slug ?? '' }}"
+                    placeholder="مثلاً bitcoin-draw-001"
+                >
+                <small class="form-text text-muted">
+                    فقط حروف انگلیسی، اعداد و خط تیره مجاز هستند.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="description">توضیحات</label>
+                <textarea
+                    class="form-control"
+                    id="description"
+                    name="description"
+                    rows="4"
+                    placeholder="توضیحات اختیاری..."
+                >{{ draw.description ?? '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="prize_btc">مقدار جایزه (BTC)</label>
+                <input
+                    type="number"
+                    class="form-control"
+                    id="prize_btc"
+                    name="prize_btc"
+                    min="0.00000001"
+                    step="0.00000001"
+                    required
+                    value="{{ draw.prizeBtc ?? '' }}"
+                    placeholder="1.00000000"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="target_multiplier">ضریب هدف</label>
+                <input
+                    type="number"
+                    class="form-control"
+                    id="target_multiplier"
+                    name="target_multiplier"
+                    min="0.0001"
+                    max="9.9999"
+                    step="0.0001"
+                    required
+                    value="{{ draw.targetMultiplier }}"
+                >
+                <small class="form-text text-muted">
+                    مقدار پیش‌فرض 1.2000 است.
+                </small>
+            </div>
+
+            <div class="alert alert-info">
+                نرخ BTC/USDT و مبلغ هدف به‌صورت خودکار از سرویس قیمت بازار محاسبه خواهند شد.
+                در این مرحله نیازی به وارد کردن دستی نرخ نیست.
+            </div>
+
+        </div>
+
+        <div class="card-footer">
+            <button type="submit" class="btn btn-success">
+                <i class="fa fa-save"></i>
+                ذخیره
+            </button>
+
+            <a href="{{ path('app_admin_draw') }}" class="btn btn-secondary">
+                بازگشت
+            </a>
+        </div>
+    </form>
+</div>

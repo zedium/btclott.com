@@ -1,0 +1,522 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Win 1 Bitcoin | Crypto Lottery{% endblock %}
+
+{% block body %}
+
+    {# ------------------------------------------------------------------
+       Data. When the controller passes `draw` and `packages`, real values
+       are used. Until then, the demo values below keep the page working.
+       ------------------------------------------------------------------ #}
+    {% set satsPerBtc = 100000000 %}
+    {% set progress = draw is defined ? draw.progressPercent|round(1) : 0 %}
+    {% set prizeBtc = draw is defined ? draw.prizeSats / satsPerBtc : 1 %}
+    {% set targetBtc = draw is defined ? draw.targetSats / satsPerBtc : 1.25 %}
+    {% set raisedBtc = draw is defined ? draw.raisedSats / satsPerBtc : 0 %}
+    {% set ticketsSold = draw is defined ? draw.ticketsSold : 0 %}
+    {% set packageList = packages is defined ? packages : [
+        { id: 1, name: 'Starter', ticketCount: 10, priceUsdCents: 1000, highlighted: false },
+        { id: 2, name: 'Popular', ticketCount: 30, priceUsdCents: 2500, highlighted: true },
+        { id: 3, name: 'Best Value', ticketCount: 70, priceUsdCents: 5000, highlighted: false },
+        { id: 4, name: 'Whale', ticketCount: 150, priceUsdCents: 10000, highlighted: false }
+    ] %}
+
+    {# ============================ HERO ============================ #}
+    <section class="banner bg-tertiary position-relative overflow-hidden">
+        <div class="container">
+            <div class="row align-items-center justify-content-center">
+                <div class="col-lg-6 mb-5 mb-lg-0">
+                    <div class="block text-center text-lg-start pe-0 pe-xl-5">
+                        <h1 class="text-capitalize mb-4">Someone will win 1 Bitcoin. Why not you? 🚀</h1>
+                        <p class="mb-4">One ticket is all it takes. Join the draw in a few clicks, pay with crypto, and get your unique ticket codes as soon as your payment is confirmed. No sign-up needed.</p>
+                        <a class="btn btn-primary me-2 mb-2" href="#packages">
+                            Get Your Tickets <span style="font-size: 14px;" class="ms-2 fas fa-arrow-right"></span></a>
+                        <a class="btn btn-outline-primary mb-2" href="#how-it-works">How It Works</a>
+                        <p class="small mt-3 mb-0 text-muted">No account &middot; Pay with crypto &middot; Provably fair draw</p>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="ps-lg-5 text-center">
+                        <img loading="lazy" decoding="async"
+                             src="{{ asset('images/banner/banner.png') }}"
+                             alt="Bitcoin lottery" class="w-100">
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include 'home/_shapes.html.twig' %}
+    </section>
+
+    {# ======================== LIVE JACKPOT ======================== #}
+    <section class="section pb-0" id="jackpot">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <div class="shadow rounded bg-white p-4 p-md-5">
+                        <div class="text-center mb-4">
+                            <p class="text-primary text-uppercase fw-bold mb-2">Live Jackpot</p>
+                            <h2 class="mb-2">The draw starts the moment we reach {{ targetBtc|number_format(2) }} BTC in sales</h2>
+                            <p class="mb-0">There is no fixed date. The faster tickets sell, the sooner someone wins 1 Bitcoin.</p>
+                        </div>
+
+                        <div class="progress mb-2" style="height: 28px;" role="progressbar"
+                             aria-label="Draw progress" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                 style="width: {{ progress }}%; min-width: 3rem;">{{ progress }}%</div>
+                        </div>
+                        <p class="small text-muted text-center mb-4">{{ progress }}% of the way to the draw</p>
+
+                        <div class="row text-center g-4">
+                            <div class="col-md-4">
+                                <p class="text-uppercase fw-bold small text-muted mb-1">Grand Prize</p>
+                                <h3 class="mb-0">{{ prizeBtc|number_format(2) }} BTC</h3>
+                            </div>
+                            <div class="col-md-4">
+                                <p class="text-uppercase fw-bold small text-muted mb-1">Tickets Sold</p>
+                                <h3 class="mb-0">{{ ticketsSold|number_format(0, '.', ',') }}</h3>
+                            </div>
+                            <div class="col-md-4">
+                                <p class="text-uppercase fw-bold small text-muted mb-1">Sales Progress</p>
+                                <h3 class="mb-0">{{ raisedBtc|number_format(4) }} / {{ targetBtc|number_format(2) }} BTC</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ======================== HOW IT WORKS ======================== #}
+    <section class="section" id="how-it-works">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4 col-md-6">
+                    <div class="section-title pt-4">
+                        <p class="text-primary text-uppercase fw-bold mb-3">How It Works</p>
+                        <h1>From ticket to jackpot in 5 simple steps</h1>
+                        <p>No registration, no paperwork. Just pick, pay and keep your codes safe.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 service-item">
+                    <a class="text-black" href="#packages">
+                        <div class="block"> <span class="colored-box text-center h3 mb-4">01</span>
+                            <h3 class="mb-3 service-title">Pick your tickets</h3>
+                            <p class="mb-0 service-description">Choose a package. The more tickets you grab, the lower the price per ticket and the better your odds.</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-lg-4 col-md-6 service-item">
+                    <a class="text-black" href="#packages">
+                        <div class="block"> <span class="colored-box text-center h3 mb-4">02</span>
+                            <h3 class="mb-3 service-title">Add your prize wallet</h3>
+                            <p class="mb-0 service-description">Enter the wallet address where a win should be sent. It is locked at purchase, so nobody else can claim your prize.</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-lg-4 col-md-6 service-item">
+                    <a class="text-black" href="#packages">
+                        <div class="block"> <span class="colored-box text-center h3 mb-4">03</span>
+                            <h3 class="mb-3 service-title">Pay with crypto</h3>
+                            <p class="mb-0 service-description">Prices are in US dollars. Pay with the cryptocurrency you prefer through our secure payment partner.</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-lg-4 col-md-6 service-item">
+                    <a class="text-black" href="#your-ticket">
+                        <div class="block"> <span class="colored-box text-center h3 mb-4">04</span>
+                            <h3 class="mb-3 service-title">Get your ticket codes</h3>
+                            <p class="mb-0 service-description">Once your payment is confirmed, every ticket gets its own unique code and a private order link. Save them!</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-lg-4 col-md-6 service-item">
+                    <a class="text-black" href="#fairness">
+                        <div class="block"> <span class="colored-box text-center h3 mb-4">05</span>
+                            <h3 class="mb-3 service-title">Bitcoin picks the winner</h3>
+                            <p class="mb-0 service-description">When sales hit the target, a future Bitcoin block decides the winner. Nobody, including us, can influence it.</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ========================== PACKAGES ========================== #}
+    <section class="section bg-tertiary position-relative overflow-hidden" id="packages">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8 mb-5">
+                    <div class="section-title text-center">
+                        <p class="text-primary text-uppercase fw-bold mb-3">Ticket Packages</p>
+                        <h1>More tickets, better price, bigger chance</h1>
+                        <p class="mb-0">Every ticket is one entry for the 1 BTC draw. Bigger packages come with a lower price per ticket.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="row justify-content-center">
+                {% for pkg in packageList %}
+                    {% set perTicket = pkg.priceUsdCents / pkg.ticketCount / 100 %}
+                    {% set savePercent = ((1 - perTicket) * 100)|round %}
+                    <div class="col-lg-3 col-md-6 mb-4">
+                        <div class="shadow rounded bg-white p-4 h-100 text-center position-relative {{ pkg.highlighted ? 'border border-2 border-primary' : '' }}">
+                            {% if pkg.highlighted %}
+                                <span class="badge bg-primary position-absolute top-0 start-50 translate-middle px-3 py-2">Most popular</span>
+                            {% endif %}
+                            <h4 class="mb-3 mt-2">{{ pkg.name }}</h4>
+                            <h1 class="mb-0">{{ pkg.ticketCount }}</h1>
+                            <p class="text-uppercase fw-bold small text-muted mb-3">tickets</p>
+                            <h3 class="mb-1">${{ (pkg.priceUsdCents / 100)|number_format(2, '.', ',')|replace({'.00': ''}) }}</h3>
+                            <p class="small text-muted mb-3">${{ perTicket|number_format(2) }} per ticket</p>
+                            {% if savePercent > 0 %}
+                                <p class="mb-3"><span class="badge bg-success">Save {{ savePercent }}%</span></p>
+                            {% else %}
+                                <p class="mb-3">&nbsp;</p>
+                            {% endif %}
+                            {# TODO: replace "#" with path('app_checkout', {package: pkg.id}) once the checkout route exists #}
+                            <a href="#" class="btn {{ pkg.highlighted ? 'btn-primary' : 'btn-outline-primary' }} w-100">Buy {{ pkg.ticketCount }} Tickets</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="text-center small text-muted mt-2 mb-0">Prices in USD, paid in the cryptocurrency of your choice at checkout.</p>
+        </div>
+        {% include 'home/_shapes.html.twig' %}
+    </section>
+
+    {# ===================== PROVABLY FAIR (ABOUT) ===================== #}
+    <section class="about-section section position-relative overflow-hidden" id="fairness">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-5">
+                    <div class="section-title">
+                        <p class="text-primary text-uppercase fw-bold mb-3">Provably Fair</p>
+                        <h1>A winner nobody can rig. Not even us.</h1>
+                        <div class="mt-4">
+                            <p>When ticket sales reach the target, we close the draw and publish the fingerprint (hash) of every ticket. We then pick a future Bitcoin block that has not been mined yet.</p>
+                            <p>Once that block appears, its hash combined with the published ticket list decides the winner. Nobody can predict or control a Bitcoin block hash, and anyone can repeat the calculation to verify the result.</p>
+                        </div>
+                        <a class="btn btn-primary mt-4" href="#faq">Read the FAQ</a>
+                    </div>
+                </div>
+                <div class="col-lg-7 text-center text-lg-end">
+                    <img loading="lazy" decoding="async" src="{{ asset('images/about-us.png') }}" alt="Provably fair Bitcoin draw" class="img-fluid">
+                </div>
+            </div>
+        </div>
+        {% include 'home/_shapes.html.twig' %}
+    </section>
+
+    {# ======================== WHY PLAY WITH US ======================== #}
+    <section class="section bg-tertiary">
+        <div class="container">
+            <div class="row align-items-center justify-content-between">
+                <div class="col-lg-5">
+                    <div class="section-title">
+                        <p class="text-primary text-uppercase fw-bold mb-3">Why Play With Us</p>
+                        <h1>Simple, private and transparent</h1>
+                        <div class="content mb-0 mt-4">
+                            <p>We built this lottery around three ideas: you should not need an account to play, you should be able to verify every result yourself, and a win should go straight to your own wallet.</p>
+                            <p>The prize is the full 1 BTC. Our 20% platform fee is taken from ticket sales (0.25 BTC at the {{ targetBtc|number_format(2) }} BTC target), never from the winner.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="difference-of-us-item p-3 rounded mr-0 me-lg-4">
+                        <div class="d-block d-sm-flex align-items-center m-2">
+                            <div class="icon me-4 mb-4 mb-sm-0"> <i class="fas fa-user-secret mt-4" style="font-size:36px"></i>
+                            </div>
+                            <div class="block">
+                                <h3 class="mb-3">No Sign-Up Required</h3>
+                                <p class="mb-0">Pick a package, pay and play. We only ask for a prize wallet address, and an email only if you want your codes sent to you.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="difference-of-us-item p-3 rounded mr-0 me-lg-4">
+                        <div class="d-block d-sm-flex align-items-center m-2">
+                            <div class="icon me-4 mb-4 mb-sm-0"> <i class="fas fa-shield-alt mt-4" style="font-size:36px"></i>
+                            </div>
+                            <div class="block">
+                                <h3 class="mb-3">Verifiable By Anyone</h3>
+                                <p class="mb-0">The winner is derived from a Bitcoin block hash and a public list of ticket hashes. Check the math yourself.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="difference-of-us-item p-3 rounded mr-0 me-lg-4">
+                        <div class="d-block d-sm-flex align-items-center m-2">
+                            <div class="icon me-4 mb-4 mb-sm-0"> <i class="fas fa-wallet mt-4" style="font-size:36px"></i>
+                            </div>
+                            <div class="block">
+                                <h3 class="mb-3">Paid Straight To Your Wallet</h3>
+                                <p class="mb-0">The prize is sent to the address you registered at purchase, in BTC or USDT. It cannot be redirected to anyone else.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ===================== PRICING & PAYMENTS TABS ===================== #}
+    <section class="homepage_tab position-relative">
+        <div class="section container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8 mb-4">
+                    <div class="section-title text-center">
+                        <p class="text-primary text-uppercase fw-bold mb-3">The Basics</p>
+                        <h1>Everything you need to know about prizes and payments</h1>
+                    </div>
+                </div>
+                <div class="col-lg-10">
+                    <ul class="payment_info_tab nav nav-pills justify-content-center mb-4" id="pills-tab" role="tablist">
+                        <li class="nav-item m-2" role="presentation"> <a
+                                class="nav-link btn btn-outline-primary effect-none text-dark active" id="pills-what-can-i-win-tab"
+                                data-bs-toggle="pill" href="#pills-what-can-i-win" role="tab"
+                                aria-controls="pills-what-can-i-win" aria-selected="true">What Can I Win?</a>
+                        </li>
+                        <li class="nav-item m-2" role="presentation"> <a
+                                class="nav-link btn btn-outline-primary effect-none text-dark" id="pills-how-do-i-pay-tab"
+                                data-bs-toggle="pill" href="#pills-how-do-i-pay" role="tab"
+                                aria-controls="pills-how-do-i-pay" aria-selected="false">How Do I Pay?</a>
+                        </li>
+                        <li class="nav-item m-2" role="presentation"> <a
+                                class="nav-link btn btn-outline-primary effect-none text-dark" id="pills-how-do-i-get-paid-tab"
+                                data-bs-toggle="pill" href="#pills-how-do-i-get-paid" role="tab"
+                                aria-controls="pills-how-do-i-get-paid" aria-selected="false">How Do I Get Paid?</a>
+                        </li>
+                    </ul>
+                    <div class="rounded shadow bg-white p-5 tab-content" id="pills-tabContent">
+                        <div class="tab-pane fade show active" id="pills-what-can-i-win" role="tabpanel"
+                             aria-labelledby="pills-what-can-i-win-tab">
+                            <div class="row align-items-center">
+                                <div class="col-md-6 order-1 order-md-0">
+                                    <div class="content-block">
+                                        <h3 class="mb-4">One winner takes 1 full Bitcoin</h3>
+                                        <div class="content">
+                                            <p>The grand prize is a flat 1 BTC, no matter how many tickets are sold. Every ticket has exactly the same chance, and buying more tickets means more chances.</p>
+                                            <p>Our 20% platform fee comes from ticket sales, not from the prize. The winner always receives the full amount.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 order-0 order-md-1 mb-5 mt-md-0">
+                                    <div class="image-block text-center">
+                                        <img loading="lazy" decoding="async"
+                                             src="{{ asset('images/payment-info.png') }}" alt="What can I win?" class="img-fluid">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="pills-how-do-i-pay" role="tabpanel"
+                             aria-labelledby="pills-how-do-i-pay-tab">
+                            <div class="row align-items-center">
+                                <div class="col-md-6 order-1 order-md-0">
+                                    <div class="content-block">
+                                        <h3 class="mb-4">Prices in dollars, payment in crypto</h3>
+                                        <div class="content">
+                                            <p>Ticket packages are priced in US dollars. At checkout you choose which cryptocurrency to pay with, and the amount is converted at the current rate.</p>
+                                            <p>Your tickets are issued automatically once the payment is confirmed on the blockchain, so confirmation time depends on the coin you pick.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 order-0 order-md-1 mb-5 mt-md-0">
+                                    <div class="image-block text-center">
+                                        <img loading="lazy" decoding="async" src="{{ asset('images/illustration-2.png') }}" alt="How do I pay?" class="img-fluid">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="pills-how-do-i-get-paid" role="tabpanel"
+                             aria-labelledby="pills-how-do-i-get-paid-tab">
+                            <div class="row align-items-center">
+                                <div class="col-md-6 order-1 order-md-0">
+                                    <div class="content-block">
+                                        <h3 class="mb-4">Your prize, your wallet</h3>
+                                        <div class="content">
+                                            <p>Winners can receive BTC, or USDT on the TRC20, ERC20 or BEP20 network. You choose the currency and enter your wallet address when you buy.</p>
+                                            <p>Double-check your address and network: the address is locked after payment and blockchain transfers cannot be reversed. Use your own wallet, not an exchange deposit address.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 order-0 order-md-1 mb-5 mt-md-0">
+                                    <div class="image-block text-center">
+                                        <img loading="lazy" decoding="async" src="{{ asset('images/illustration-1.png') }}" alt="How do I get paid?" class="img-fluid">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'home/_shapes.html.twig' %}
+        </div>
+    </section>
+
+    {# ======================== YOUR TICKET ======================== #}
+    <section class="section testimonials overflow-hidden bg-tertiary" id="your-ticket">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-6">
+                    <div class="section-title text-center">
+                        <p class="text-primary text-uppercase fw-bold mb-3">Your Ticket</p>
+                        <h1 class="mb-4">Every ticket is unique and verifiable</h1>
+                        <p class="lead mb-0">After payment you receive a private order page with all your ticket codes. Keep it safe: it is your proof of entry.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="row position-relative justify-content-center">
+                <div class="col-lg-4 col-md-6 pt-1">
+                    <div class="shadow rounded bg-white p-4 mt-4 h-100">
+                        <h4 class="h5 mb-3"><i class="fas fa-ticket-alt me-2 text-primary"></i>Unique ticket code</h4>
+                        <p class="mb-3">Each ticket has its own random code, for example:</p>
+                        <p class="mb-3"><code class="fs-6">K7F3-9QXM-2D8A-4WTR</code></p>
+                        <p class="small text-muted mb-0">Example only.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 pt-1">
+                    <div class="shadow rounded bg-white p-4 mt-4 h-100">
+                        <h4 class="h5 mb-3"><i class="fas fa-fingerprint me-2 text-primary"></i>Public fingerprint</h4>
+                        <p class="mb-0">We publish a hash of every ticket in the draw. You can confirm yours is included, while nobody can reverse the hash to learn your code.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 pt-1">
+                    <div class="shadow rounded bg-white p-4 mt-4 h-100">
+                        <h4 class="h5 mb-3"><i class="fas fa-link me-2 text-primary"></i>Private order link</h4>
+                        <p class="mb-0">Bookmark your order page or add an email to receive your codes. Lose your codes and link, and we cannot recover them, so save them right away.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include 'home/_shapes.html.twig' %}
+    </section>
+
+    {# ============================= FAQ ============================= #}
+    <section class="section" id="faq">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-12">
+                    <div class="section-title text-center mb-5 pb-2">
+                        <p class="text-primary text-uppercase fw-bold mb-3">Questions You Have</p>
+                        <h1>Frequently Asked Questions</h1>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="accordion shadow rounded py-5 px-0 px-lg-4 bg-white position-relative" id="accordionFAQ">
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0 active" id="heading-faq-1" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-1" aria-expanded="true"
+                                aria-controls="collapse-faq-1">Do I need an account to play?</h2>
+                            <div id="collapse-faq-1" class="accordion-collapse collapse border-0 show"
+                                 aria-labelledby="heading-faq-1" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">No. Choose a package, enter your prize wallet address, pay with crypto and you are in. An email address is optional and only used to send you your ticket codes.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-2" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-2" aria-expanded="false"
+                                aria-controls="collapse-faq-2">When does the draw happen?</h2>
+                            <div id="collapse-faq-2" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-2" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">The draw happens as soon as ticket sales reach {{ targetBtc|number_format(2) }} BTC. There is no fixed date, so follow the progress bar at the top of the page to see how close we are.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-3" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-3" aria-expanded="false"
+                                aria-controls="collapse-faq-3">How is the winner chosen?</h2>
+                            <div id="collapse-faq-3" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-3" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">When sales close, we publish the full list of ticket hashes and announce a future Bitcoin block. The hash of that block, combined with the ticket list, selects the winning ticket. Nobody can predict or influence it, and anyone can verify the result.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-4" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-4" aria-expanded="false"
+                                aria-controls="collapse-faq-4">Which cryptocurrencies can I pay with?</h2>
+                            <div id="collapse-faq-4" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-4" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">Payments are processed by NOWPayments, which supports a wide range of cryptocurrencies. You will see the available coins at checkout and the exact amount to send.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-5" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-5" aria-expanded="false"
+                                aria-controls="collapse-faq-5">How do I receive the prize?</h2>
+                            <div id="collapse-faq-5" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-5" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">The prize is sent to the wallet address you entered when buying, either in BTC or in USDT (TRC20, ERC20 or BEP20, your choice at checkout). The address cannot be changed after payment, so please check it carefully.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-6" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-6" aria-expanded="false"
+                                aria-controls="collapse-faq-6">What if I lose my ticket codes?</h2>
+                            <div id="collapse-faq-6" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-6" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">Save your private order link and ticket codes as soon as you receive them. If you added an email, we send them there too. The prize always goes to the wallet registered with your order, but we cannot recover codes or links you have lost.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-7" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-7" aria-expanded="false"
+                                aria-controls="collapse-faq-7">How much does the platform keep?</h2>
+                            <div id="collapse-faq-7" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-7" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">We keep 20% of ticket sales to run the platform. At the {{ targetBtc|number_format(2) }} BTC target, that leaves exactly 1 BTC for the winner.</div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item p-1 mb-2">
+                            <h2 class="accordion-header accordion-button h5 border-0" id="heading-faq-8" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#collapse-faq-8" aria-expanded="false"
+                                aria-controls="collapse-faq-8">Can I play from my country?</h2>
+                            <div id="collapse-faq-8" class="accordion-collapse collapse border-0"
+                                 aria-labelledby="heading-faq-8" data-bs-parent="#accordionFAQ">
+                                <div class="accordion-body py-0 content">You must be 18 or older (or the legal age in your country). Online lotteries are not legal everywhere, and it is your responsibility to make sure taking part is allowed where you live.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4 mt-4 mt-lg-0">
+                    <div class="shadow rounded py-5 px-4 ms-0 ms-lg-4 bg-white position-relative">
+                        <div class="block mx-0 mx-lg-3 mt-0">
+                            <h4 class="h5">Still Have Questions?</h4>
+                            {# TODO: replace with your real support address #}
+                            <div class="content">Write to us and we will happy to help.
+                                <br> <a href="mailto:support@example.com">support@example.com</a></div>
+                        </div>
+                        <div class="block mx-0 mx-lg-3 mt-4">
+                            <h4 class="h5">Grand Prize</h4>
+                            <div class="content">{{ prizeBtc|number_format(2) }} BTC, paid in BTC or USDT
+                                <br>to the wallet you register</div>
+                        </div>
+                        <div class="block mx-0 mx-lg-3 mt-4">
+                            <h4 class="h5">Play Responsibly</h4>
+                            <div class="content">18+ only. Only spend what you can afford to lose.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# =========================== FINAL CTA =========================== #}
+    <section class="section bg-tertiary position-relative overflow-hidden">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-7 text-center">
+                    <h1 class="mb-4">Your chance at 1 Bitcoin is one click away</h1>
+                    <p class="mb-4">The bar is filling up. Grab your tickets now and be part of the draw when it hits 100%.</p>
+                    <a class="btn btn-primary" href="#packages">
+                        Get Your Tickets <span style="font-size: 14px;" class="ms-2 fas fa-arrow-right"></span></a>
+                </div>
+            </div>
+        </div>
+        {% include 'home/_shapes.html.twig' %}
+    </section>
+{% endblock %}

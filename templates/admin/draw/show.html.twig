@@ -1,0 +1,309 @@
+
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}جزئیات قرعه‌کشی{% endblock %}
+
+{% block body %}
+    <section class="content-header">
+        <div class="container-fluid">
+            <h1>جزئیات قرعه‌کشی</h1>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+
+            {% for message in app.flashes('success') %}
+                <div class="alert alert-success">{{ message }}</div>
+            {% endfor %}
+
+            {% for message in app.flashes('danger') %}
+                <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{{ draw.title }}</h3>
+
+                    <div class="card-tools">
+                        {% if draw.status.value == 'DRAFT' %}
+                            <a href="{{ path('app_admin_draw_edit', {id: draw.id}) }}"
+                               class="btn btn-warning btn-sm">
+                                <i class="fa fa-edit"></i>
+                                ویرایش
+                            </a>
+                        {% endif %}
+
+                        <a href="{{ path('app_admin_draw') }}"
+                           class="btn btn-secondary btn-sm">
+                            بازگشت
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    {# عملیات دستی مدیریت قرعه‌کشی #}
+                    <div class="mb-4">
+
+                        {% if draw.status.value == 'DRAFT' %}
+
+                            <form method="post"
+                                  action="{{ path('app_admin_draw_activate', {id: draw.id}) }}"
+                                  class="d-inline-block mb-2"
+                                  onsubmit="return confirm('آیا از فعال‌سازی این قرعه‌کشی مطمئن هستید؟ نرخ BTC/USDT از Binance دریافت خواهد شد.');">
+
+                                <input type="hidden"
+                                       name="_token"
+                                       value="{{ csrf_token('draw_activate_' ~ draw.id) }}">
+
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fa fa-play"></i>
+                                    فعال‌سازی
+                                </button>
+                            </form>
+
+                            <form method="post"
+                                  action="{{ path('app_admin_draw_cancel', {id: draw.id}) }}"
+                                  class="d-inline-block mb-2"
+                                  onsubmit="return confirm('آیا از لغو این قرعه‌کشی مطمئن هستید؟ این عملیات قابل بازگشت نیست.');">
+
+                                <input type="hidden"
+                                       name="_token"
+                                       value="{{ csrf_token('draw_cancel_' ~ draw.id) }}">
+
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="fa fa-times"></i>
+                                    لغو قرعه‌کشی
+                                </button>
+                            </form>
+
+                        {% elseif draw.status.value == 'ACTIVE' %}
+
+                            <form method="post"
+                                  action="{{ path('app_admin_draw_stop', {id: draw.id}) }}"
+                                  class="d-inline-block mb-2"
+                                  onsubmit="return confirm('آیا از توقف این قرعه‌کشی مطمئن هستید؟');">
+
+                                <input type="hidden"
+                                       name="_token"
+                                       value="{{ csrf_token('draw_stop_' ~ draw.id) }}">
+
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="fa fa-stop"></i>
+                                    توقف قرعه‌کشی
+                                </button>
+                            </form>
+
+                            <form method="post"
+                                  action="{{ path('app_admin_draw_cancel', {id: draw.id}) }}"
+                                  class="d-inline-block mb-2"
+                                  onsubmit="return confirm('آیا از لغو این قرعه‌کشی مطمئن هستید؟ این عملیات قابل بازگشت نیست.');">
+
+                                <input type="hidden"
+                                       name="_token"
+                                       value="{{ csrf_token('draw_cancel_' ~ draw.id) }}">
+
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="fa fa-times"></i>
+                                    لغو قرعه‌کشی
+                                </button>
+                            </form>
+
+                        {% elseif draw.status.value == 'STOPPED' %}
+
+                            <div class="alert alert-warning">
+                                فروش بلیت این قرعه‌کشی متوقف شده است.
+                                اکنون می‌توانید برنده را به‌صورت دستی انتخاب کنید.
+                            </div>
+
+                            {% if eligibleTickets is not empty %}
+
+                                <form method="post"
+                                      action="{{ path('app_admin_draw_complete', {id: draw.id}) }}"
+                                      onsubmit="return confirm('آیا از انتخاب این بلیت به‌عنوان برنده نهایی مطمئن هستید؟ پس از تأیید، وضعیت قرعه‌کشی تکمیل‌شده خواهد شد.');">
+
+                                    <input type="hidden"
+                                           name="_token"
+                                           value="{{ csrf_token('draw_complete_' ~ draw.id) }}">
+
+                                    <div class="form-group">
+                                        <label for="ticket_id">
+                                            انتخاب بلیت برنده
+                                        </label>
+
+                                        <select name="ticket_id"
+                                                id="ticket_id"
+                                                class="form-control"
+                                                required>
+
+                                            <option value="">
+                                                یک بلیت را انتخاب کنید
+                                            </option>
+
+                                            {% for ticket in eligibleTickets %}
+                                                <option value="{{ ticket.id }}">
+                                                    {{ ticket.ticketNumber }}
+                                                </option>
+                                            {% endfor %}
+
+                                        </select>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa fa-trophy"></i>
+                                        ثبت برنده و تکمیل قرعه‌کشی
+                                    </button>
+                                </form>
+
+                            {% else %}
+
+                                <div class="alert alert-danger">
+                                    هیچ بلیت فعالی برای این قرعه‌کشی وجود ندارد.
+                                    امکان انتخاب برنده وجود ندارد.
+                                </div>
+
+                            {% endif %}
+
+                        {% elseif draw.status.value == 'COMPLETED' %}
+
+                            <div class="alert alert-success">
+                                <h5>
+                                    <i class="fa fa-trophy"></i>
+                                    قرعه‌کشی تکمیل شده است.
+                                </h5>
+
+                                {% if draw.winningTicket %}
+                                    بلیت برنده:
+                                    <strong>{{ draw.winningTicket.ticketNumber }}</strong>
+                                {% endif %}
+                            </div>
+
+                        {% elseif draw.status.value == 'CANCELLED' %}
+
+                            <div class="alert alert-secondary">
+                                این قرعه‌کشی لغو شده است و عملیات دیگری روی آن قابل انجام نیست.
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <table class="table table-bordered">
+                        <tbody>
+                        <tr>
+                            <th style="width: 250px">شناسه</th>
+                            <td>{{ draw.id }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>Slug</th>
+                            <td>{{ draw.slug }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>عنوان</th>
+                            <td>{{ draw.title }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>توضیحات</th>
+                            <td>{{ draw.description ?? '—' }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>جایزه BTC</th>
+                            <td>{{ draw.prizeBtc }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>نرخ فعلی BTC/USDT</th>
+                            <td>{{ draw.btcUsdtRate ?? '—' }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>منبع قیمت</th>
+                            <td>{{ draw.priceSource ?? '—' }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>آخرین به‌روزرسانی قیمت</th>
+                            <td>
+                                {{ draw.priceUpdatedAt ? draw.priceUpdatedAt|date('Y-m-d H:i:s') : '—' }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>ضریب هدف</th>
+                            <td>{{ draw.targetMultiplier }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>هدف USDT</th>
+                            <td>{{ draw.targetUsdt ?? '—' }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>وضعیت</th>
+                            <td>{{ statusLabel }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>نرخ نهایی BTC/USDT</th>
+                            <td>{{ draw.finalBtcUsdtRate ?? '—' }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>هدف نهایی USDT</th>
+                            <td>{{ draw.finalTargetUsdt ?? '—' }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>بلیت برنده</th>
+                            <td>
+                                {{ draw.winningTicket ? draw.winningTicket.ticketNumber : '—' }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>تاریخ ایجاد</th>
+                            <td>{{ draw.createdAt|date('Y-m-d H:i:s') }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>تاریخ شروع</th>
+                            <td>
+                                {{ draw.startedAt ? draw.startedAt|date('Y-m-d H:i:s') : '—' }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>تاریخ توقف</th>
+                            <td>
+                                {{ draw.stoppedAt ? draw.stoppedAt|date('Y-m-d H:i:s') : '—' }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>تاریخ تکمیل</th>
+                            <td>
+                                {{ draw.completedAt ? draw.completedAt|date('Y-m-d H:i:s') : '—' }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>تاریخ لغو</th>
+                            <td>
+                                {{ draw.cancelledAt ? draw.cancelledAt|date('Y-m-d H:i:s') : '—' }}
+                            </td>
+                        </tr>
+
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+
+        </div>
+    </section>
+{% endblock %}

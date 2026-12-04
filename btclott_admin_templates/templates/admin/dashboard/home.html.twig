@@ -1,0 +1,105 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}داشبورد مدیریت | BTC Lott{% endblock %}
+
+{% block body %}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1 class="m-0 text-dark">داشبورد</h1>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-left">
+                    <li class="breadcrumb-item active">داشبورد</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+
+        <div class="callout callout-info">
+            <h5><i class="fa fa-info-circle ml-1"></i> به پنل مدیریت BTC Lott خوش آمدید</h5>
+            <p class="mb-0">
+                از منوی کناری برای مدیریت قرعه‌کشی‌ها استفاده کنید.
+                بخش‌های سفارش، پرداخت، بسته‌ها و بلیت در مراحل بعدی توسعه فعال خواهند شد.
+            </p>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4 col-md-6">
+                <div class="small-box bg-info">
+                    <div class="inner">
+                        <h4>قرعه‌کشی‌ها</h4>
+                        <p>ایجاد و مدیریت دوره‌های قرعه‌کشی</p>
+                    </div>
+                    <div class="icon">
+                        <i class="fa fa-trophy"></i>
+                    </div>
+                    <a href="{{ path('app_admin_draw') }}" class="small-box-footer">
+                        ورود به مدیریت قرعه‌کشی‌ها
+                        <i class="fa fa-arrow-left mr-1"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="small-box bg-secondary">
+                    <div class="inner">
+                        <h4>بسته‌های بلیت</h4>
+                        <p>تعریف تعداد بلیت و قیمت بسته‌ها</p>
+                    </div>
+                    <div class="icon">
+                        <i class="fa fa-cubes"></i>
+                    </div>
+                    <span class="small-box-footer">در مرحله توسعه</span>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="small-box bg-secondary">
+                    <div class="inner">
+                        <h4>پرداخت‌ها و سفارش‌ها</h4>
+                        <p>پیگیری سفارش‌ها و وضعیت تراکنش‌ها</p>
+                    </div>
+                    <div class="icon">
+                        <i class="fa fa-credit-card"></i>
+                    </div>
+                    <span class="small-box-footer">در مرحله توسعه</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fa fa-tasks ml-1"></i>
+                    وضعیت توسعه پنل
+                </h3>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-striped mb-0">
+                    <tbody>
+                    <tr>
+                        <td>پوسته مدیریت PersianAdminLTE</td>
+                        <td class="text-left"><span class="badge badge-success">آماده</span></td>
+                    </tr>
+                    <tr>
+                        <td>مدیریت قرعه‌کشی‌ها (Draw)</td>
+                        <td class="text-left"><span class="badge badge-info">مرحله بعد</span></td>
+                    </tr>
+                    <tr>
+                        <td>مدیریت بسته‌ها، سفارش‌ها و پرداخت‌ها</td>
+                        <td class="text-left"><span class="badge badge-secondary">برنامه‌ریزی‌شده</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

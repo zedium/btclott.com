@@ -1,0 +1,25 @@
+
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}ایجاد قرعه‌کشی جدید{% endblock %}
+
+{% block body %}
+    <section class="content-header">
+        <div class="container-fluid">
+            <h1>ایجاد قرعه‌کشی جدید</h1>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+
+            {% include 'admin/draw/_form.html.twig' with {
+                draw: draw,
+                errors: errors,
+                action: path('app_admin_draw_new'),
+                csrfTokenId: 'draw_create'
+            } %}
+
+        </div>
+    </section>
+{% endblock %}

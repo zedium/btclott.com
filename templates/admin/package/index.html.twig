@@ -1,0 +1,138 @@
+
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}مدیریت پکیج‌ها{% endblock %}
+
+{% block body %}
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>مدیریت پکیج‌ها</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item">
+                            <a href="{{ path('app_admin_dash_') }}">داشبورد</a>
+                        </li>
+                        <li class="breadcrumb-item active">پکیج‌ها</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+
+            {% for message in app.flashes('success') %}
+                <div class="alert alert-success alert-dismissible">
+                    {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">فهرست پکیج‌ها</h3>
+
+                    <div class="card-tools">
+                        <a href="{{ path('app_admin_package_new') }}"
+                           class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus"></i>
+                            ایجاد پکیج جدید
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-hover text-nowrap">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>نام پکیج</th>
+                            <th>کد داخلی</th>
+                            <th>تعداد بلیت</th>
+                            <th>قیمت (USDT)</th>
+                            <th>وضعیت</th>
+                            <th>ویژه</th>
+                            <th>ترتیب</th>
+                            <th>عملیات</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for package in packages %}
+                            <tr>
+                                <td>{{ package.id }}</td>
+                                <td>{{ package.name }}</td>
+                                <td><code>{{ package.code }}</code></td>
+                                <td>{{ package.ticketQuantity }}</td>
+                                <td>{{ package.priceUsdt|number_format(2, '.', ',') }}</td>
+                                <td>
+                                    {% if package.isActive %}
+                                        <span class="badge badge-success">فعال</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">غیرفعال</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if package.isFeatured %}
+                                        <span class="badge badge-warning">ویژه</span>
+                                    {% else %}
+                                        <span class="text-muted">عادی</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ package.sortOrder }}</td>
+                                <td>
+                                    <a href="{{ path('app_admin_package_edit', {
+                                        id: package.id
+                                    }) }}"
+                                       class="btn btn-info btn-xs">
+                                        <i class="fas fa-edit"></i>
+                                        ویرایش
+                                    </a>
+
+                                    <form method="post"
+                                          action="{{ path('app_admin_package_toggle', {
+                                              id: package.id
+                                          }) }}"
+                                          class="d-inline">
+                                        <input type="hidden"
+                                               name="_token"
+                                               value="{{ csrf_token('package_toggle_' ~ package.id) }}">
+
+                                        {% if package.isActive %}
+                                            <button type="submit"
+                                                    class="btn btn-danger btn-xs"
+                                                    onclick="return confirm('پکیج غیرفعال شود؟')">
+                                                <i class="fas fa-ban"></i>
+                                                غیرفعال‌سازی
+                                            </button>
+                                        {% else %}
+                                            <button type="submit"
+                                                    class="btn btn-success btn-xs">
+                                                <i class="fas fa-check"></i>
+                                                فعال‌سازی
+                                            </button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center text-muted p-4">
+                                    هنوز هیچ پکیجی ایجاد نشده است.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </section>
+{% endblock %}
