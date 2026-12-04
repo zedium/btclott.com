@@ -18,29 +18,39 @@ jobs:
                   port: 9011
                   script: |
                       set -e
+
                       cd ~/projects/btclott.com/backend
 
+                      echo ">>> Checking current composer.lock..."
+                      OLD_COMPOSER_LOCK=$(git hash-object composer.lock 2>/dev/null || true)
 
-                      echo ">>> Resetting local changes..."
-                      git reset --hard
-                      git clean -fd
+                      echo ">>> Fetching latest code from GitHub..."
+                      git fetch origin main
 
-                      echo ">>> Pulling latest code..."
-                      git pull origin main --ff-only
+                      echo ">>> Replacing local repository with GitHub version..."
+                      git reset --hard origin/main
 
-                      echo ">>> Ensuring containers are up..."
+                      echo ">>> Removing obsolete untracked files..."
+                      git clean -fd \
+                        -e .env \
+                        -e .env.local \
+                        -e '.env.*.local'
+
+                      NEW_COMPOSER_LOCK=$(git hash-object composer.lock 2>/dev/null || true)
+
+                      echo ">>> Ensuring Docker containers are up..."
                       docker compose up -d
 
-
-                      if git diff --name-only HEAD@{1} HEAD | grep -q '^composer.lock$'; then
+                      if [ "$OLD_COMPOSER_LOCK" != "$NEW_COMPOSER_LOCK" ]; then
                         echo ">>> composer.lock changed, running composer install..."
+
                         docker exec btclott_php \
                           composer install --no-interaction --prefer-dist --optimize-autoloader
                       else
                         echo ">>> composer.lock unchanged, skipping composer install."
                       fi
 
-                      echo ">>> Running migrations..."
+                      echo ">>> Running database migrations..."
                       docker exec btclott_php \
                         bin/console doctrine:migrations:migrate --no-interaction
 
