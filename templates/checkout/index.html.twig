@@ -1,0 +1,144 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}تکمیل سفارش | BTC Lott{% endblock %}
+
+{% block body %}
+
+    <section class="page-header section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <h1 class="mb-3">تکمیل سفارش</h1>
+                    <p class="text-muted">
+                        اطلاعات سفارش را بررسی کنید و آدرس کیف پول بیت‌کوین خود را وارد کنید.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section pt-0">
+        <div class="container">
+            <div class="row justify-content-center">
+
+                <div class="col-lg-7 col-xl-6">
+
+                    {% for message in app.flashes('error') %}
+                        <div class="alert alert-danger mb-4">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body p-4">
+
+                            <h4 class="mb-4">خلاصه بسته انتخاب‌شده</h4>
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-muted">نام بسته</span>
+                                <strong>{{ package.name }}</strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-muted">تعداد بلیت</span>
+                                <strong>{{ package.ticketQuantity }}</strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-muted">قیمت</span>
+                                <strong>
+                                    {{ package.priceUsdt|number_format(2, '.', ',') }} USDT
+                                </strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">روش پرداخت</span>
+                                <strong>USDT - TRC20</strong>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4">
+
+                            <h4 class="mb-2">آدرس کیف پول بیت‌کوین</h4>
+
+                            <p class="text-muted mb-4">
+                                در صورت برنده شدن، جایزه بیت‌کوین به این آدرس ارسال خواهد شد.
+                                لطفاً آدرس را با دقت وارد کنید.
+                            </p>
+
+                            <form method="post"
+                                  action="{{ path('app_checkout', {code: package.code}) }}">
+
+                                <input type="hidden"
+                                       name="_token"
+                                       value="{{ csrf_token('checkout_' ~ package.id) }}">
+
+                                <div class="form-group mb-4">
+                                    <label for="payout_address" class="form-label">
+                                        آدرس Bitcoin Mainnet
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        id="payout_address"
+                                        name="payout_address"
+                                        class="form-control"
+                                        placeholder="مثلاً bc1q..."
+                                        value="{{ payoutAddress|default('') }}"
+                                        maxlength="120"
+                                        autocomplete="off"
+                                        autocapitalize="off"
+                                        spellcheck="false"
+                                        required
+                                    >
+
+                                    <small class="form-text text-muted">
+                                        فقط آدرس شبکه اصلی بیت‌کوین پذیرفته می‌شود.
+                                        آدرس‌های Testnet معتبر نیستند.
+                                    </small>
+                                </div>
+
+                                <div class="alert alert-info">
+                                    <strong>توجه:</strong>
+                                    این آدرس برای دریافت جایزه استفاده می‌شود،
+                                    نه برای پرداخت سفارش.
+                                </div>
+
+                                <div class="form-check mb-4">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        id="confirm_address"
+                                        required
+                                    >
+
+                                    <label class="form-check-label" for="confirm_address">
+                                        صحت آدرس کیف پول و تعلق آن به شبکه اصلی بیت‌کوین را تأیید می‌کنم.
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    ثبت سفارش
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <a href="{{ path('app_home') }}" class="text-muted">
+                            بازگشت به صفحه اصلی
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+{% endblock %}

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Enum\DrawStatus;
@@ -105,13 +107,19 @@ class Draw
     #[ORM\OneToMany(mappedBy: 'draw', targetEntity: Ticket::class)]
     private Collection $tickets;
 
+    /** @var Collection<int, Package> */
+    #[ORM\OneToMany(mappedBy: 'draw', targetEntity: Package::class)]
+    private Collection $packages;
+
     public function __construct()
     {
         $now = $this->now();
+
         $this->createdAt = $now;
         $this->updatedAt = $now;
         $this->orders = new ArrayCollection();
         $this->tickets = new ArrayCollection();
+        $this->packages = new ArrayCollection();
     }
 
     public function setSlug(string $slug): void
@@ -183,11 +191,13 @@ class Draw
         }
 
         $source = trim($source);
+
         if ($source === '' || mb_strlen($source) > 50) {
             throw new \InvalidArgumentException('A valid price source is required.');
         }
 
         $updatedAt ??= $this->now();
+
         if ($updatedAt > $this->now()) {
             throw new \InvalidArgumentException('Price timestamp cannot be in the future.');
         }
@@ -302,6 +312,17 @@ class Draw
         }
     }
 
+    public function addPackage(Package $package): void
+    {
+        if ($package->getDraw() !== $this) {
+            throw new \DomainException('Package belongs to another draw.');
+        }
+
+        if (!$this->packages->contains($package)) {
+            $this->packages->add($package);
+        }
+    }
+
     private function assertDraft(): void
     {
         $this->assertStatus(DrawStatus::DRAFT);
@@ -366,8 +387,20 @@ class Draw
     public function getCancelledAt(): ?DateTimeImmutable { return $this->cancelledAt; }
 
     /** @return Collection<int, Order> */
-    public function getOrders(): Collection { return $this->orders; }
+    public function getOrders(): Collection
+    {
+        return $this->orders;
+    }
 
     /** @return Collection<int, Ticket> */
-    public function getTickets(): Collection { return $this->tickets; }
+    public function getTickets(): Collection
+    {
+        return $this->tickets;
+    }
+
+    /** @return Collection<int, Package> */
+    public function getPackages(): Collection
+    {
+        return $this->packages;
+    }
 }

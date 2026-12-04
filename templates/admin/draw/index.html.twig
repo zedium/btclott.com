@@ -85,13 +85,21 @@
                                 <td>{{ draw.createdAt|date('Y-m-d H:i') }}</td>
                                 <td>
                                     <a href="{{ path('app_admin_draw_show', {id: draw.id}) }}"
-                                       class="btn btn-info btn-xs">
+                                       class="btn btn-info btn-xs"
+                                       title="مشاهده قرعه‌کشی">
                                         <i class="fa fa-eye"></i>
+                                    </a>
+
+                                    <a href="{{ path('app_admin_draw_packages_index', {drawId: draw.id}) }}"
+                                       class="btn btn-success btn-xs"
+                                       title="مدیریت پکیج‌ها">
+                                        <i class="fa fa-box"></i>
                                     </a>
 
                                     {% if draw.status.value == 'DRAFT' %}
                                         <a href="{{ path('app_admin_draw_edit', {id: draw.id}) }}"
-                                           class="btn btn-warning btn-xs">
+                                           class="btn btn-warning btn-xs"
+                                           title="ویرایش قرعه‌کشی">
                                             <i class="fa fa-edit"></i>
                                         </a>
                                     {% endif %}

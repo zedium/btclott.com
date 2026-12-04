@@ -4,281 +4,322 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Entity\Draw;
 use App\Entity\Package;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
-#[Route('/admin/packages', name: 'app_admin_package_')]
+#[Route('/admin/draw/{drawId}/packages', name: 'app_admin_draw_packages_')]
 final class PackageController extends AbstractController
 {
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(EntityManagerInterface $em): Response
-    {
-        $packages = $em->getRepository(Package::class)->findBy(
-            [],
-            [
-                'sortOrder' => 'ASC',
-                'createdAt' => 'DESC',
-            ]
+    public function index(
+        string $drawId,
+        EntityManagerInterface $entityManager
+    ): Response {
+        $draw = $this->findDraw($entityManager, $drawId);
+
+        $packages = $entityManager->getRepository(Package::class)->findBy(
+            ['draw' => $draw],
+            ['sortOrder' => 'ASC', 'id' => 'ASC']
         );
 
         return $this->render('admin/package/index.html.twig', [
+            'draw' => $draw,
             'packages' => $packages,
         ]);
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(
+        string $drawId,
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $entityManager
     ): Response {
-        $errors = [];
+        $draw = $this->findDraw($entityManager, $drawId);
 
-        $formData = [
+        $data = [
             'code' => '',
             'name' => '',
             'description' => '',
-            'ticket_quantity' => '10',
+            'ticket_quantity' => '12',
             'price_usdt' => '',
-            'is_featured' => false,
             'sort_order' => '0',
+            'is_active' => true,
+            'is_featured' => false,
         ];
 
         if ($request->isMethod('POST')) {
-            $this->validateCsrf($request, 'package_create');
+            if (!$this->isCsrfTokenValid(
+                'admin_package_create_' . $draw->getId(),
+                $this->stringValue($request->request->get('_token'))
+            )) {
+                throw $this->createAccessDeniedException('درخواست معتبر نیست.');
+            }
 
-            $formData = $this->readFormData($request);
+            $data = $this->readFormData($request);
 
             try {
-                $code = strtolower(trim($formData['code']));
-
-                $existing = $em->getRepository(Package::class)->findOneBy([
-                    'code' => $code,
-                ]);
-
-                if ($existing !== null) {
-                    throw new \InvalidArgumentException(
-                        'این کد قبلاً برای یک پکیج استفاده شده است.'
-                    );
-                }
-
-                $ticketQuantity = $this->parseInteger(
-                    $formData['ticket_quantity'],
-                    'تعداد بلیت باید یک عدد صحیح بزرگ‌تر از صفر باشد.',
-                    1
-                );
-
-                $sortOrder = $this->parseInteger(
-                    $formData['sort_order'],
-                    'ترتیب نمایش باید یک عدد صحیح صفر یا بزرگ‌تر باشد.',
-                    0
-                );
-
                 $package = new Package(
-                    $code,
-                    $formData['name'],
-                    $ticketQuantity,
-                    $formData['price_usdt']
+                    $draw,
+                    $data['code'],
+                    $data['name'],
+                    $this->positiveInteger($data['ticket_quantity'], 'تعداد بلیت'),
+                    $data['price_usdt']
                 );
 
                 $package->updateDetails(
-                    $formData['name'],
-                    $formData['description'],
-                    $ticketQuantity,
-                    $formData['price_usdt']
+                    $data['name'],
+                    $data['description'],
+                    $this->positiveInteger($data['ticket_quantity'], 'تعداد بلیت'),
+                    $data['price_usdt']
                 );
 
-                $package->setFeatured($formData['is_featured']);
-                $package->setSortOrder($sortOrder);
+                $package->setSortOrder(
+                    $this->nonNegativeInteger($data['sort_order'], 'ترتیب نمایش')
+                );
 
-                $em->persist($package);
-                $em->flush();
+                $package->setFeatured($data['is_featured']);
+
+                if (!$data['is_active']) {
+                    $package->deactivate();
+                }
+
+                $entityManager->persist($package);
+                $entityManager->flush();
 
                 $this->addFlash('success', 'پکیج با موفقیت ایجاد شد.');
 
-                return $this->redirectToRoute('app_admin_package_index');
-            } catch (\InvalidArgumentException|\DomainException $e) {
-                $errors[] = $e->getMessage();
+                return $this->redirectToRoute('app_admin_draw_packages_index', [
+                    'drawId' => $draw->getId(),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                $this->addFlash('error', 'این کد پکیج قبلاً استفاده شده است.');
+            } catch (\InvalidArgumentException $exception) {
+                $this->addFlash('error', $exception->getMessage());
             }
         }
 
-        return $this->render('admin/package/new.html.twig', [
-            'formData' => $formData,
-            'errors' => $errors,
+        return $this->render('admin/package/form.html.twig', [
+            'draw' => $draw,
+            'package' => null,
+            'data' => $data,
+            'pageTitle' => 'ایجاد پکیج جدید',
+            'csrfTokenId' => 'admin_package_create_' . $draw->getId(),
         ]);
     }
 
-    #[Route(
-        '/{id}/edit',
-        name: 'edit',
-        requirements: ['id' => '\d+'],
-        methods: ['GET', 'POST']
-    )]
+    #[Route('/{packageId}/edit', name: 'edit', methods: ['GET', 'POST'])]
     public function edit(
-        string $id,
+        string $drawId,
+        string $packageId,
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $entityManager
     ): Response {
-        $package = $em->getRepository(Package::class)->find($id);
+        $draw = $this->findDraw($entityManager, $drawId);
+        $package = $this->findPackage($entityManager, $draw, $packageId);
 
-        if (!$package instanceof Package) {
-            throw $this->createNotFoundException('پکیج موردنظر پیدا نشد.');
-        }
-
-        $errors = [];
-
-        $formData = [
+        $data = [
             'name' => $package->getName(),
             'description' => $package->getDescription() ?? '',
             'ticket_quantity' => (string) $package->getTicketQuantity(),
             'price_usdt' => $package->getPriceUsdt(),
-            'is_featured' => $package->isFeatured(),
             'sort_order' => (string) $package->getSortOrder(),
+            'is_active' => $package->isActive(),
+            'is_featured' => $package->isFeatured(),
         ];
 
         if ($request->isMethod('POST')) {
-            $this->validateCsrf(
-                $request,
-                'package_edit_' . $package->getId()
-            );
+            if (!$this->isCsrfTokenValid(
+                'admin_package_edit_' . $package->getId(),
+                $this->stringValue($request->request->get('_token'))
+            )) {
+                throw $this->createAccessDeniedException('درخواست معتبر نیست.');
+            }
 
-            $formData = $this->readFormData($request, false);
+            $data = $this->readFormData($request);
 
             try {
-                $ticketQuantity = $this->parseInteger(
-                    $formData['ticket_quantity'],
-                    'تعداد بلیت باید یک عدد صحیح بزرگ‌تر از صفر باشد.',
-                    1
-                );
-
-                $sortOrder = $this->parseInteger(
-                    $formData['sort_order'],
-                    'ترتیب نمایش باید یک عدد صحیح صفر یا بزرگ‌تر باشد.',
-                    0
-                );
-
                 $package->updateDetails(
-                    $formData['name'],
-                    $formData['description'],
-                    $ticketQuantity,
-                    $formData['price_usdt']
+                    $data['name'],
+                    $data['description'],
+                    $this->positiveInteger($data['ticket_quantity'], 'تعداد بلیت'),
+                    $data['price_usdt']
                 );
 
-                $package->setFeatured($formData['is_featured']);
-                $package->setSortOrder($sortOrder);
-
-                $em->flush();
-
-                $this->addFlash(
-                    'success',
-                    'تغییرات پکیج با موفقیت ذخیره شدند.'
+                $package->setSortOrder(
+                    $this->nonNegativeInteger($data['sort_order'], 'ترتیب نمایش')
                 );
 
-                return $this->redirectToRoute('app_admin_package_index');
-            } catch (\InvalidArgumentException|\DomainException $e) {
-                $errors[] = $e->getMessage();
+                $package->setFeatured($data['is_featured']);
+
+                if ($data['is_active']) {
+                    $package->activate();
+                } else {
+                    $package->deactivate();
+                }
+
+                $entityManager->flush();
+
+                $this->addFlash('success', 'پکیج با موفقیت ویرایش شد.');
+
+                return $this->redirectToRoute('app_admin_draw_packages_index', [
+                    'drawId' => $draw->getId(),
+                ]);
+            } catch (\InvalidArgumentException $exception) {
+                $this->addFlash('error', $exception->getMessage());
             }
         }
 
-        return $this->render('admin/package/edit.html.twig', [
+        return $this->render('admin/package/form.html.twig', [
+            'draw' => $draw,
             'package' => $package,
-            'formData' => $formData,
-            'errors' => $errors,
+            'data' => $data,
+            'pageTitle' => 'ویرایش پکیج',
+            'csrfTokenId' => 'admin_package_edit_' . $package->getId(),
         ]);
     }
 
-    #[Route(
-        '/{id}/toggle',
-        name: 'toggle',
-        requirements: ['id' => '\d+'],
-        methods: ['POST']
-    )]
+    #[Route('/{packageId}/toggle', name: 'toggle', methods: ['POST'])]
     public function toggle(
-        string $id,
+        string $drawId,
+        string $packageId,
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $entityManager
     ): Response {
-        $package = $em->getRepository(Package::class)->find($id);
+        $draw = $this->findDraw($entityManager, $drawId);
+        $package = $this->findPackage($entityManager, $draw, $packageId);
 
-        if (!$package instanceof Package) {
-            throw $this->createNotFoundException('پکیج موردنظر پیدا نشد.');
+        if (!$this->isCsrfTokenValid(
+            'admin_package_toggle_' . $package->getId(),
+            $this->stringValue($request->request->get('_token'))
+        )) {
+            throw $this->createAccessDeniedException('درخواست معتبر نیست.');
         }
-
-        $this->validateCsrf(
-            $request,
-            'package_toggle_' . $package->getId()
-        );
 
         if ($package->isActive()) {
             $package->deactivate();
-            $message = 'پکیج غیرفعال شد.';
+            $this->addFlash('success', 'پکیج غیرفعال شد.');
         } else {
             $package->activate();
-            $message = 'پکیج فعال شد.';
+            $this->addFlash('success', 'پکیج فعال شد.');
         }
 
-        $em->flush();
+        $entityManager->flush();
 
-        $this->addFlash('success', $message);
-
-        return $this->redirectToRoute('app_admin_package_index');
+        return $this->redirectToRoute('app_admin_draw_packages_index', [
+            'drawId' => $draw->getId(),
+        ]);
     }
 
-    private function readFormData(
-        Request $request,
-        bool $includeCode = true
-    ): array {
+    private function findDraw(
+        EntityManagerInterface $entityManager,
+        string $drawId
+    ): Draw {
+        $draw = $entityManager->getRepository(Draw::class)->find($drawId);
+
+        if (!$draw instanceof Draw) {
+            throw $this->createNotFoundException('قرعه‌کشی موردنظر پیدا نشد.');
+        }
+
+        return $draw;
+    }
+
+    private function findPackage(
+        EntityManagerInterface $entityManager,
+        Draw $draw,
+        string $packageId
+    ): Package {
+        $package = $entityManager->getRepository(Package::class)->findOneBy([
+            'id' => $packageId,
+            'draw' => $draw,
+        ]);
+
+        if (!$package instanceof Package) {
+            throw $this->createNotFoundException(
+                'پکیج موردنظر در این قرعه‌کشی پیدا نشد.'
+            );
+        }
+
+        return $package;
+    }
+
+    /**
+     * @return array{
+     *     code: string,
+     *     name: string,
+     *     description: string,
+     *     ticket_quantity: string,
+     *     price_usdt: string,
+     *     sort_order: string,
+     *     is_active: bool,
+     *     is_featured: bool
+     * }
+     */
+    private function readFormData(Request $request): array
+    {
         return [
-            'code' => $includeCode
-                ? strtolower(trim($request->request->getString('code')))
-                : '',
-            'name' => trim($request->request->getString('name')),
-            'description' => trim(
-                $request->request->getString('description')
+            'code' => $this->stringValue($request->request->get('code')),
+            'name' => $this->stringValue($request->request->get('name')),
+            'description' => $this->stringValue($request->request->get('description')),
+            'ticket_quantity' => $this->stringValue(
+                $request->request->get('ticket_quantity')
             ),
-            'ticket_quantity' => trim(
-                $request->request->getString('ticket_quantity')
+            'price_usdt' => $this->stringValue(
+                $request->request->get('price_usdt')
             ),
-            'price_usdt' => trim(
-                $request->request->getString('price_usdt')
+            'sort_order' => $this->stringValue(
+                $request->request->get('sort_order', '0')
             ),
-            'is_featured' => $request->request->getBoolean('is_featured'),
-            'sort_order' => trim(
-                $request->request->getString('sort_order')
-            ),
+            'is_active' => $request->request->has('is_active'),
+            'is_featured' => $request->request->has('is_featured'),
         ];
     }
 
-    private function parseInteger(
-        string $value,
-        string $errorMessage,
-        int $minimum
-    ): int {
-        if (!preg_match('/^\d+$/D', $value)) {
-            throw new \InvalidArgumentException($errorMessage);
+    private function stringValue(mixed $value): string
+    {
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function positiveInteger(string $value, string $field): int
+    {
+        if (!preg_match('/^[1-9]\d*$/D', $value)) {
+            throw new \InvalidArgumentException(
+                $field . ' باید یک عدد صحیح بزرگ‌تر از صفر باشد.'
+            );
         }
 
         $number = filter_var($value, FILTER_VALIDATE_INT);
 
-        if ($number === false || $number < $minimum) {
-            throw new \InvalidArgumentException($errorMessage);
+        if ($number === false || $number < 1) {
+            throw new \InvalidArgumentException(
+                $field . ' خارج از محدوده مجاز است.'
+            );
         }
 
         return $number;
     }
 
-    private function validateCsrf(
-        Request $request,
-        string $tokenId
-    ): void {
-        $token = $request->request->getString('_token');
-
-        if (!$this->isCsrfTokenValid($tokenId, $token)) {
-            throw new AccessDeniedException('درخواست نامعتبر است.');
+    private function nonNegativeInteger(string $value, string $field): int
+    {
+        if (!preg_match('/^(0|[1-9]\d*)$/D', $value)) {
+            throw new \InvalidArgumentException(
+                $field . ' باید یک عدد صحیح صفر یا بزرگ‌تر باشد.'
+            );
         }
+
+        $number = filter_var($value, FILTER_VALIDATE_INT);
+
+        if ($number === false || $number < 0) {
+            throw new \InvalidArgumentException(
+                $field . ' خارج از محدوده مجاز است.'
+            );
+        }
+
+        return $number;
     }
 }

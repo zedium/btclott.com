@@ -1,0 +1,348 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}Order Details | Bitcoin Lottery{% endblock %}
+
+{% block body %}
+
+    <section class="section">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-9 col-md-11">
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 p-md-5">
+
+                            {# Page heading #}
+                            <div class="text-center mb-4">
+
+                                {% if payment %}
+                                    <div class="mb-3">
+                                        <i class="fas fa-check-circle text-success"
+                                           style="font-size: 64px;"></i>
+                                    </div>
+
+                                    <h2 class="mb-2">Your Order Has Been Created</h2>
+
+                                    <p class="text-muted mb-0">
+                                        Your order has been saved. Complete the payment below to receive your tickets.
+                                    </p>
+                                {% else %}
+                                    <div class="mb-3">
+                                        <i class="fas fa-exclamation-circle text-warning"
+                                           style="font-size: 64px;"></i>
+                                    </div>
+
+                                    <h2 class="mb-2">Your Order Has Been Created</h2>
+
+                                    <p class="text-muted mb-0">
+                                        Your order is saved, but we could not create your payment.
+                                    </p>
+                                {% endif %}
+
+                            </div>
+
+                            <hr>
+
+                            {# Recovery code #}
+                            <div class="alert alert-warning border-warning mb-4" role="alert">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-key me-2"></i>
+                                    <strong>Important: Save Your Recovery Code</strong>
+                                </div>
+
+                                <p>
+                                    This code is the only way to access your order and tickets later.
+                                    We do not store the original code and cannot recover it for you.
+                                </p>
+
+                                <div class="input-group mb-3">
+                                    <input
+                                        type="text"
+                                        id="recovery-code"
+                                        class="form-control font-monospace"
+                                        value="{{ recoveryCode }}"
+                                        readonly
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                        aria-label="Order recovery code"
+                                    >
+
+                                    <button
+                                        class="btn btn-outline-dark"
+                                        type="button"
+                                        id="copy-recovery-code"
+                                    >
+                                        <i class="fas fa-copy me-1"></i>
+                                        Copy
+                                    </button>
+                                </div>
+
+                                <div id="copy-feedback"
+                                     class="small text-success mb-2"
+                                     role="status"
+                                     aria-live="polite"></div>
+
+                                <ul class="mb-0">
+                                    <li>Save this code somewhere safe.</li>
+                                    <li>Do not share it with anyone.</li>
+                                    <li>You will need it to retrieve your order and tickets.</li>
+                                    <li>This code will not be shown again after you leave this page.</li>
+                                </ul>
+                            </div>
+
+                            <hr>
+
+                            {# Order details #}
+                            <h5 class="mb-3">Order Details</h5>
+
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle">
+                                    <tbody>
+                                    <tr>
+                                        <th style="width: 40%;">Order ID</th>
+                                        <td>
+                                            <code>{{ order.publicId }}</code>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Draw</th>
+                                        <td>{{ draw.title }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Package</th>
+                                        <td>{{ package.name }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Number of Tickets</th>
+                                        <td>{{ order.ticketQuantity }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Order Amount</th>
+                                        <td>
+                                            <strong>{{ order.amountUsdt }} USDT</strong>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Bitcoin Payout Address</th>
+                                        <td>
+                                            <code class="text-break">{{ order.payoutAddress }}</code>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Order Status</th>
+                                        <td>
+                                            {% if order.status.value == 'PENDING' %}
+                                                <span class="badge bg-warning text-dark">
+                                                Pending Payment
+                                            </span>
+                                            {% elseif order.status.value == 'PAID' %}
+                                                <span class="badge bg-success">
+                                                Paid
+                                            </span>
+                                            {% elseif order.status.value == 'EXPIRED' %}
+                                                <span class="badge bg-secondary">
+                                                Expired
+                                            </span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">
+                                                {{ order.status.value }}
+                                            </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Order Expiration</th>
+                                        <td>
+                                            {{ order.expiresAt|date('Y-m-d H:i:s', 'UTC') }} UTC
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Created At</th>
+                                        <td>
+                                            {{ order.createdAt|date('Y-m-d H:i:s', 'UTC') }} UTC
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <hr class="my-4">
+
+                            {# Payment details #}
+                            <h5 class="mb-3">Payment Details</h5>
+
+                            {% if payment %}
+
+                                <div class="alert alert-info" role="alert">
+                                    <strong>Payment Required</strong>
+                                    <p class="mb-0 mt-2">
+                                        Send the exact amount shown below to the payment address using the specified network.
+                                    </p>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered align-middle">
+                                        <tbody>
+
+                                        <tr>
+                                            <th style="width: 40%;">Payment ID</th>
+                                            <td>
+                                                <code>{{ payment.publicId }}</code>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <th>Payment Status</th>
+                                            <td>
+                                                {% if payment.status.value == 'WAITING' %}
+                                                    <span class="badge bg-warning text-dark">
+                                                    Waiting for Payment
+                                                </span>
+                                                {% elseif payment.status.value == 'CONFIRMING' %}
+                                                    <span class="badge bg-info text-dark">
+                                                    Confirming
+                                                </span>
+                                                {% elseif payment.status.value == 'CONFIRMED' %}
+                                                    <span class="badge bg-info">
+                                                    Confirmed
+                                                </span>
+                                                {% elseif payment.status.value == 'FINISHED' %}
+                                                    <span class="badge bg-success">
+                                                    Finished
+                                                </span>
+                                                {% elseif payment.status.value == 'FAILED' %}
+                                                    <span class="badge bg-danger">
+                                                    Failed
+                                                </span>
+                                                {% elseif payment.status.value == 'EXPIRED' %}
+                                                    <span class="badge bg-secondary">
+                                                    Expired
+                                                </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">
+                                                    {{ payment.status.value }}
+                                                </span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <th>Payment Currency</th>
+                                            <td>USDT</td>
+                                        </tr>
+
+                                        <tr>
+                                            <th>Network</th>
+                                            <td>
+                                                <strong>TRON (TRC20)</strong>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <th>Exact Amount to Send</th>
+                                            <td>
+                                                <strong class="text-primary fs-5">
+                                                    {{ payment.payAmount }} USDT
+                                                </strong>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <th>Payment Address</th>
+                                            <td>
+                                                <code class="text-break">{{ payment.payAddress }}</code>
+                                            </td>
+                                        </tr>
+
+                                        {% if payment.expiresAt %}
+                                            <tr>
+                                                <th>Payment Expiration</th>
+                                                <td>
+                                                    {{ payment.expiresAt|date('Y-m-d H:i:s', 'UTC') }} UTC
+                                                </td>
+                                            </tr>
+                                        {% endif %}
+
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="alert alert-warning mt-4" role="alert">
+                                    <strong>Important Payment Instructions</strong>
+
+                                    <ul class="mb-0 mt-2">
+                                        <li>Send USDT using the TRON (TRC20) network only.</li>
+                                        <li>Send the exact amount displayed above.</li>
+                                        <li>Do not send BTC, USDT on another network, or any other cryptocurrency.</li>
+                                        <li>Your tickets will be issued only after the payment is verified.</li>
+                                        <li>Do not make another payment if you have already sent the funds.</li>
+                                    </ul>
+                                </div>
+
+                            {% else %}
+
+                                <div class="alert alert-danger" role="alert">
+                                    <strong>Payment Creation Failed</strong>
+
+                                    <p class="mb-0 mt-2">
+                                        {{ paymentError|default('We could not create your payment.') }}
+                                    </p>
+                                </div>
+
+                                <p class="text-muted">
+                                    Your order has been saved, but no payment address is currently available.
+                                    Please contact support and provide your Order ID.
+                                    Do not send any funds to an address from a previous payment attempt.
+                                </p>
+
+                            {% endif %}
+
+                            <div class="text-center mt-4">
+                                <a href="{{ path('app_home') }}"
+                                   class="btn btn-primary">
+                                    Back to Home
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const copyButton = document.getElementById('copy-recovery-code');
+            const recoveryInput = document.getElementById('recovery-code');
+            const feedback = document.getElementById('copy-feedback');
+
+            if (!copyButton || !recoveryInput || !feedback) {
+                return;
+            }
+
+            copyButton.addEventListener('click', async function () {
+                try {
+                    await navigator.clipboard.writeText(recoveryInput.value);
+                    feedback.textContent = 'Recovery code copied successfully.';
+                } catch (error) {
+                    recoveryInput.focus();
+                    recoveryInput.select();
+
+                    feedback.textContent = 'Select the code and copy it manually.';
+                }
+            });
+        });
+    </script>
+
+{% endblock %}

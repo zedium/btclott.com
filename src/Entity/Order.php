@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
     name: 'orders',
     uniqueConstraints: [
         new ORM\UniqueConstraint(name: 'uniq_order_public_id', columns: ['public_id']),
+        new ORM\UniqueConstraint(name: 'uniq_order_recovery_code_hash', columns: ['recovery_code_hash']),
     ],
     indexes: [
         new ORM\Index(name: 'idx_order_draw_status', columns: ['draw_id', 'status']),
@@ -30,6 +31,15 @@ class Order
 
     #[ORM\Column(name: 'public_id', length: 32)]
     private string $publicId;
+
+    #[ORM\Column(name: 'recovery_code_hash', length: 64)]
+    private string $recoveryCodeHash;
+
+    /**
+     * Plain recovery code is transient.
+     * It is never persisted in the database.
+     */
+    private ?string $plainRecoveryCode = null;
 
     #[ORM\ManyToOne(targetEntity: Draw::class, inversedBy: 'orders')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
@@ -63,11 +73,15 @@ class Order
     #[ORM\Column(name: 'expires_at', type: 'datetime_immutable')]
     private DateTimeImmutable $expiresAt;
 
-    /** @var Collection<int, Payment> */
+    /**
+     * @var Collection<int, Payment>
+     */
     #[ORM\OneToMany(targetEntity: Payment::class, mappedBy: 'order')]
     private Collection $payments;
 
-    /** @var Collection<int, Ticket> */
+    /**
+     * @var Collection<int, Ticket>
+     */
     #[ORM\OneToMany(targetEntity: Ticket::class, mappedBy: 'order')]
     private Collection $tickets;
 
@@ -85,33 +99,81 @@ class Order
             throw new \DomainException('Cannot create an order with an inactive package.');
         }
 
+        if ($package->getDraw() !== $draw) {
+            throw new \DomainException('Package does not belong to the specified draw.');
+        }
+
         $payoutAddress = trim($payoutAddress);
+
         if ($payoutAddress === '' || strlen($payoutAddress) > 120) {
             throw new \InvalidArgumentException('Invalid Bitcoin payout address.');
         }
 
         $now = self::nowUtc();
+
         if ($expiresAt <= $now) {
             throw new \InvalidArgumentException('Order expiration must be in the future.');
         }
 
         $this->publicId = bin2hex(random_bytes(16));
+
+        // Generate a one-time recovery code.
+        // Only its SHA-256 hash is stored in the database.
+        $this->plainRecoveryCode = bin2hex(random_bytes(32));
+        $this->recoveryCodeHash = hash('sha256', $this->plainRecoveryCode);
+
         $this->draw = $draw;
         $this->package = $package;
         $this->payoutAddress = $payoutAddress;
 
-        // Snapshot package configuration. Later package edits do not alter this order.
+        // Snapshot package configuration.
+        // Later package edits do not alter this order.
         $this->ticketQuantity = $package->getTicketQuantity();
         $this->amountUsdt = $package->getPriceUsdt();
 
         $this->expiresAt = $expiresAt;
         $this->createdAt = $now;
         $this->updatedAt = $now;
+
         $this->payments = new ArrayCollection();
         $this->tickets = new ArrayCollection();
 
         $draw->addOrder($this);
         $package->addOrder($this);
+    }
+
+    /**
+     * Returns the plain recovery code exactly once.
+     *
+     * The application must deliver it securely to the customer.
+     */
+    public function consumePlainRecoveryCode(): string
+    {
+        if ($this->plainRecoveryCode === null) {
+            throw new \LogicException('The recovery code is no longer available.');
+        }
+
+        $code = $this->plainRecoveryCode;
+        $this->plainRecoveryCode = null;
+
+        return $code;
+    }
+
+    /**
+     * Verify a customer-supplied recovery code.
+     */
+    public function verifyRecoveryCode(string $code): bool
+    {
+        $code = trim($code);
+
+        if ($code === '' || !preg_match('/^[a-f0-9]{64}$/i', $code)) {
+            return false;
+        }
+
+        return hash_equals(
+            $this->recoveryCodeHash,
+            hash('sha256', strtolower($code))
+        );
     }
 
     public function addPayment(Payment $payment): void
@@ -127,7 +189,10 @@ class Order
 
     public function addTicket(Ticket $ticket): void
     {
-        if ($ticket->getOrder() !== $this || $ticket->getDraw() !== $this->draw) {
+        if (
+            $ticket->getOrder() !== $this ||
+            $ticket->getDraw() !== $this->draw
+        ) {
             throw new \DomainException('Ticket/order/draw relationship is inconsistent.');
         }
 
@@ -147,6 +212,7 @@ class Order
         }
 
         $now = $paidAt ?? self::nowUtc();
+
         $this->status = OrderStatus::PAID;
         $this->paidAt = $now;
         $this->updatedAt = $now;
@@ -190,9 +256,19 @@ class Order
     public function getPaidAt(): ?DateTimeImmutable { return $this->paidAt; }
     public function getExpiresAt(): DateTimeImmutable { return $this->expiresAt; }
 
-    /** @return Collection<int, Payment> */
-    public function getPayments(): Collection { return $this->payments; }
+    /**
+     * @return Collection<int, Payment>
+     */
+    public function getPayments(): Collection
+    {
+        return $this->payments;
+    }
 
-    /** @return Collection<int, Ticket> */
-    public function getTickets(): Collection { return $this->tickets; }
+    /**
+     * @return Collection<int, Ticket>
+     */
+    public function getTickets(): Collection
+    {
+        return $this->tickets;
+    }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use DateTimeImmutable;
@@ -16,6 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
     ],
     indexes: [
         new ORM\Index(name: 'idx_package_active_sort', columns: ['is_active', 'sort_order']),
+        new ORM\Index(name: 'idx_package_draw', columns: ['draw_id']),
     ]
 )]
 class Package
@@ -24,6 +27,15 @@ class Package
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'bigint')]
     private ?string $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Draw::class, inversedBy: 'packages')]
+    #[ORM\JoinColumn(
+        name: 'draw_id',
+        referencedColumnName: 'id',
+        nullable: false,
+        onDelete: 'RESTRICT'
+    )]
+    private Draw $draw;
 
     #[ORM\Column(length: 50)]
     private string $code;
@@ -60,6 +72,7 @@ class Package
     private Collection $orders;
 
     public function __construct(
+        Draw $draw,
         string $code,
         string $name,
         int $ticketQuantity,
@@ -74,6 +87,8 @@ class Package
         self::validateTicketQuantity($ticketQuantity);
 
         $now = self::nowUtc();
+
+        $this->draw = $draw;
         $this->code = $code;
         $this->name = $name;
         $this->ticketQuantity = $ticketQuantity;
@@ -81,6 +96,8 @@ class Package
         $this->createdAt = $now;
         $this->updatedAt = $now;
         $this->orders = new ArrayCollection();
+
+        $draw->addPackage($this);
     }
 
     private static function validateCode(string $code): void
@@ -107,7 +124,9 @@ class Package
     private static function validateTicketQuantity(int $quantity): void
     {
         if ($quantity < 1) {
-            throw new \InvalidArgumentException('Ticket quantity must be greater than zero.');
+            throw new \InvalidArgumentException(
+                'Ticket quantity must be greater than zero.'
+            );
         }
     }
 
@@ -122,7 +141,9 @@ class Package
         }
 
         if (bccomp($price, '0', 8) <= 0) {
-            throw new \InvalidArgumentException('Package price must be greater than zero.');
+            throw new \InvalidArgumentException(
+                'Package price must be greater than zero.'
+            );
         }
 
         return bcadd($price, '0', 8);
@@ -135,16 +156,21 @@ class Package
         string $priceUsdt
     ): void {
         $name = trim($name);
+
         self::validateName($name);
         self::validateTicketQuantity($ticketQuantity);
+
         $priceUsdt = self::normalizePrice($priceUsdt);
 
-        $description = $description === null ? null : trim($description);
+        $description = $description === null
+            ? null
+            : trim($description);
 
         $this->name = $name;
         $this->description = $description === '' ? null : $description;
         $this->ticketQuantity = $ticketQuantity;
         $this->priceUsdt = $priceUsdt;
+
         $this->touch();
     }
 
@@ -175,7 +201,9 @@ class Package
     public function setSortOrder(int $sortOrder): void
     {
         if ($sortOrder < 0) {
-            throw new \InvalidArgumentException('Sort order cannot be negative.');
+            throw new \InvalidArgumentException(
+                'Sort order cannot be negative.'
+            );
         }
 
         if ($this->sortOrder !== $sortOrder) {
@@ -187,7 +215,15 @@ class Package
     public function addOrder(Order $order): void
     {
         if ($order->getPackage() !== $this) {
-            throw new \DomainException('Order belongs to another package.');
+            throw new \DomainException(
+                'Order belongs to another package.'
+            );
+        }
+
+        if ($order->getDraw() !== $this->draw) {
+            throw new \DomainException(
+                'Order draw does not match package draw.'
+            );
         }
 
         if (!$this->orders->contains($order)) {
@@ -205,18 +241,69 @@ class Package
         return new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
 
-    public function getId(): ?string { return $this->id; }
-    public function getCode(): string { return $this->code; }
-    public function getName(): string { return $this->name; }
-    public function getDescription(): ?string { return $this->description; }
-    public function getTicketQuantity(): int { return $this->ticketQuantity; }
-    public function getPriceUsdt(): string { return $this->priceUsdt; }
-    public function isActive(): bool { return $this->isActive; }
-    public function isFeatured(): bool { return $this->isFeatured; }
-    public function getSortOrder(): int { return $this->sortOrder; }
-    public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }
-    public function getUpdatedAt(): DateTimeImmutable { return $this->updatedAt; }
+    public function getId(): ?string
+    {
+        return $this->id;
+    }
+
+    public function getDraw(): Draw
+    {
+        return $this->draw;
+    }
+
+    public function getCode(): string
+    {
+        return $this->code;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function getTicketQuantity(): int
+    {
+        return $this->ticketQuantity;
+    }
+
+    public function getPriceUsdt(): string
+    {
+        return $this->priceUsdt;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->isActive;
+    }
+
+    public function isFeatured(): bool
+    {
+        return $this->isFeatured;
+    }
+
+    public function getSortOrder(): int
+    {
+        return $this->sortOrder;
+    }
+
+    public function getCreatedAt(): DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getUpdatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
 
     /** @return Collection<int, Order> */
-    public function getOrders(): Collection { return $this->orders; }
+    public function getOrders(): Collection
+    {
+        return $this->orders;
+    }
 }

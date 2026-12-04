@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -7,10 +8,10 @@
 
     <title>{% block title %}پنل مدیریت | BTC Lott{% endblock %}</title>
 
-    <link rel="stylesheet" href="{{ asset('plugins/font-awesome/css/font-awesome.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist/css/bootstrap-rtl.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist/css/custom-style.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/plugins/font-awesome/css/font-awesome.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/dist/css/adminlte.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/dist/css/bootstrap-rtl.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/dist/css/custom-style.css') }}">
 
     {% block stylesheets %}{% endblock %}
 </head>
@@ -41,7 +42,7 @@
 
     <aside class="main-sidebar sidebar-dark-primary elevation-4">
         <a href="{{ path('app_admin_dash_') }}" class="brand-link">
-            <img src="{{ asset('dist/img/AdminLTELogo.png') }}"
+            <img src="{{ asset('admin/dist/img/AdminLTELogo.png') }}"
                  alt="BTC Lott"
                  class="brand-image img-circle elevation-3"
                  style="opacity: .85">
@@ -52,7 +53,7 @@
             <div style="direction: rtl">
                 <div class="user-panel mt-3 pb-3 mb-3 d-flex">
                     <div class="image">
-                        <img src="{{ asset('dist/img/avatar.png') }}"
+                        <img src="{{ asset('admin/dist/img/avatar.png') }}"
                              class="img-circle elevation-2"
                              alt="مدیر">
                     </div>
@@ -64,6 +65,8 @@
                 </div>
 
                 {% set current_route = app.request.attributes.get('_route') %}
+                {% set is_package_route = current_route starts with 'app_admin_draw_packages_' %}
+                {% set is_draw_route = current_route starts with 'app_admin_draw' and not is_package_route %}
 
                 <nav class="mt-2">
                     <ul class="nav nav-pills nav-sidebar flex-column"
@@ -83,21 +86,21 @@
 
                         <li class="nav-item">
                             <a href="{{ path('app_admin_draw') }}"
-                               class="nav-link {{ current_route starts with 'app_admin_draw' ? 'active' : '' }}">
+                               class="nav-link {{ is_draw_route ? 'active' : '' }}">
                                 <i class="nav-icon fa fa-trophy"></i>
                                 <p>قرعه‌کشی‌ها</p>
                             </a>
                         </li>
 
-                        <li class="nav-header">مدیریت فروش</li>
-
                         <li class="nav-item">
-                            <a href="{{ path('app_admin_package_index') }}"
-                               class="nav-link {{ current_route starts with 'app_admin_package_' ? 'active' : '' }}">
+                            <a href="{{ path('app_admin_draw') }}"
+                               class="nav-link {{ is_package_route ? 'active' : '' }}">
                                 <i class="nav-icon fa fa-cubes"></i>
                                 <p>بسته‌های بلیت</p>
                             </a>
                         </li>
+
+                        <li class="nav-header">مدیریت فروش</li>
 
                         <li class="nav-item">
                             <a href="#" class="nav-link disabled" aria-disabled="true">
@@ -141,9 +144,9 @@
     </footer>
 </div>
 
-<script src="{{ asset('plugins/jquery/jquery.min.js') }}"></script>
-<script src="{{ asset('plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-<script src="{{ asset('dist/js/adminlte.min.js') }}"></script>
+<script src="{{ asset('admin/plugins/jquery/jquery.min.js') }}"></script>
+<script src="{{ asset('admin/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('admin/dist/js/adminlte.min.js') }}"></script>
 
 {% block javascripts %}{% endblock %}
 </body>
