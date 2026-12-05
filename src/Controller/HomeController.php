@@ -1,3 +1,4 @@
+
 <?php
 
 declare(strict_types=1);
@@ -18,32 +19,29 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class HomeController extends AbstractController
 {
+    /**
+     * Temporary demo values.
+     * Remove these constants when real sales reach the baseline.
+     */
+    private const DEMO_BASELINE_PROGRESS_PERCENT = '9';
+    private const DEMO_BASELINE_TICKETS_SOLD = 4750;
 
     #[Route('/hi', name: 'app_home1', methods: ['GET'])]
     public function index2(): Response
     {
-        return new Response("Hi 2 you");
+        return new Response('Hi 2 you');
     }
-
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function index(EntityManagerInterface $entityManager): Response
     {
-        /*
-         * Find the currently active draw.
-         */
-        $draw = $entityManager
-            ->getRepository(Draw::class)
+        $draw = $entityManager->getRepository(Draw::class)
             ->findOneBy(
                 ['status' => DrawStatus::ACTIVE],
                 ['startedAt' => 'DESC']
             );
 
-        /*
-         * Load active packages in their configured display order.
-         */
-        $packages = $entityManager
-            ->getRepository(Package::class)
+        $packages = $entityManager->getRepository(Package::class)
             ->findBy(
                 ['isActive' => true],
                 ['sortOrder' => 'ASC', 'id' => 'ASC']
@@ -56,13 +54,9 @@ final class HomeController extends AbstractController
 
         if ($draw !== null) {
             /*
-             * Calculate actual received USDT from finished payments.
-             *
-             * Payment::actuallyPaid represents the amount reported as
-             * received by the payment provider.
+             * Calculate actual amount raised from finished payments.
              */
-            $raisedAmount = $entityManager
-                ->getRepository(Payment::class)
+            $actualRaisedAmount = $entityManager->getRepository(Payment::class)
                 ->createQueryBuilder('payment')
                 ->select('SUM(payment.actuallyPaid)')
                 ->innerJoin('payment.order', 'customerOrder')
@@ -73,15 +67,14 @@ final class HomeController extends AbstractController
                 ->getQuery()
                 ->getSingleScalarResult();
 
-            if ($raisedAmount !== null) {
-                $raisedUsdt = bcadd((string) $raisedAmount, '0', 8);
-            }
+            $actualRaisedUsdt = $actualRaisedAmount !== null
+                ? bcadd((string) $actualRaisedAmount, '0', 8)
+                : '0.00000000';
 
             /*
-             * Count issued and active tickets belonging to this draw.
+             * Calculate actual active tickets sold.
              */
-            $ticketsSold = (int) $entityManager
-                ->getRepository(Ticket::class)
+            $actualTicketsSold = (int) $entityManager->getRepository(Ticket::class)
                 ->createQueryBuilder('ticket')
                 ->select('COUNT(ticket.id)')
                 ->where('ticket.draw = :draw')
@@ -92,25 +85,49 @@ final class HomeController extends AbstractController
                 ->getSingleScalarResult();
 
             /*
-             * Calculate sales progress against the draw's USDT target.
+             * Apply temporary demo baseline.
              */
             $targetUsdt = $draw->getTargetUsdt();
 
-            if (
-                $targetUsdt !== null &&
-                bccomp($targetUsdt, '0', 8) > 0
-            ) {
+            $ticketsSold = self::DEMO_BASELINE_TICKETS_SOLD
+                + $actualTicketsSold;
+
+            if ($targetUsdt !== null && bccomp($targetUsdt, '0', 8) > 0) {
+                // Initial demo amount equivalent to 9% of the draw target.
+                $demoBaselineAmount = bcdiv(
+                    bcmul($targetUsdt, self::DEMO_BASELINE_PROGRESS_PERCENT, 12),
+                    '100',
+                    8
+                );
+
+                // Add real successful payments to the demo baseline.
+                $totalRaised = bcadd(
+                    $demoBaselineAmount,
+                    $actualRaisedUsdt,
+                    8
+                );
+
+                $raisedUsdt = $totalRaised;
+
+                // Calculate total progress: demo baseline + actual sales.
                 $percentage = bcdiv(
-                    bcmul($raisedUsdt, '100', 12),
+                    bcmul($totalRaised, '100', 12),
                     $targetUsdt,
                     4
                 );
 
                 $progressPercent = (float) $percentage;
-
-                // The visual progress bar must never exceed 100%.
-                $progressBarPercent = min(100.0, max(0.0, $progressPercent));
+            } else {
+                // Keep the demo progress visible even if no target is configured.
+                $raisedUsdt = $actualRaisedUsdt;
+                $progressPercent = (float) self::DEMO_BASELINE_PROGRESS_PERCENT;
             }
+
+            // The visual progress bar must stay between 0% and 100%.
+            $progressBarPercent = min(
+                100.0,
+                max(0.0, $progressPercent)
+            );
         }
 
         return $this->render('home/home.html.twig', [
