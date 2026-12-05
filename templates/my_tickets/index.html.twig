@@ -1,0 +1,259 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}My Tickets | Bitcoin Lottery{% endblock %}
+
+{% block body %}
+
+    <section class="section">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-9 col-md-11">
+
+                    {% if order is null %}
+
+                        <div class="card shadow-sm">
+                            <div class="card-body p-4 p-md-5">
+
+                                <div class="text-center mb-4">
+                                    <div class="mb-3">
+                                        <i class="fas fa-ticket-alt fa-3x text-primary"></i>
+                                    </div>
+
+                                    <h2 class="mb-2">My Tickets</h2>
+
+                                    <p class="text-muted">
+                                        Enter your Order ID and Recovery Code to access your order and tickets.
+                                    </p>
+                                </div>
+
+                                {% if error %}
+                                    <div class="alert alert-danger" role="alert">
+                                        {{ error }}
+                                    </div>
+                                {% endif %}
+
+                                <form method="post" action="{{ path('app_my_tickets') }}" autocomplete="off">
+
+                                    <input
+                                        type="hidden"
+                                        name="_token"
+                                        value="{{ csrf_token('my_tickets_recovery') }}"
+                                    >
+
+                                    <div class="form-group mb-3">
+                                        <label for="order_id">Order ID</label>
+
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            id="order_id"
+                                            name="order_id"
+                                            value="{{ submittedPublicId }}"
+                                            placeholder="Enter your Order ID"
+                                            minlength="32"
+                                            maxlength="32"
+                                            pattern="[a-fA-F0-9]{32}"
+                                            autocomplete="off"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="form-group mb-4">
+                                        <label for="recovery_code">Recovery Code</label>
+
+                                        <input
+                                            type="password"
+                                            class="form-control"
+                                            id="recovery_code"
+                                            name="recovery_code"
+                                            placeholder="Enter your Recovery Code"
+                                            minlength="64"
+                                            maxlength="64"
+                                            pattern="[a-fA-F0-9]{64}"
+                                            autocomplete="off"
+                                            required
+                                        >
+
+                                        <small class="form-text text-muted">
+                                            Your Recovery Code was displayed when you created your order.
+                                        </small>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        <i class="fas fa-lock mr-2"></i>
+                                        Retrieve My Tickets
+                                    </button>
+
+                                </form>
+
+                                <div class="text-center mt-4">
+                                    <a href="{{ path('app_home') }}">
+                                        Back to Home
+                                    </a>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    {% else %}
+
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body p-4">
+
+                                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                                    <div>
+                                        <h2 class="mb-1">Your Order</h2>
+                                        <p class="text-muted mb-0">
+                                            Order details and ticket information
+                                        </p>
+                                    </div>
+
+                                    {% if order.status.value == 'PAID' %}
+                                        <span class="badge badge-success p-2">Paid</span>
+                                    {% elseif order.status.value == 'PENDING' %}
+                                        <span class="badge badge-warning p-2">Payment Pending</span>
+                                    {% elseif order.status.value == 'EXPIRED' %}
+                                        <span class="badge badge-secondary p-2">Expired</span>
+                                    {% elseif order.status.value == 'CANCELLED' %}
+                                        <span class="badge badge-danger p-2">Cancelled</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary p-2">
+                                        {{ order.status.value }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+
+                                <hr>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <small class="text-muted d-block">Order ID</small>
+                                        <strong class="text-break">{{ order.publicId }}</strong>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <small class="text-muted d-block">Order Date</small>
+                                        <strong>{{ order.createdAt|date('Y-m-d H:i') }}</strong>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <small class="text-muted d-block">Ticket Quantity</small>
+                                        <strong>{{ order.ticketQuantity }}</strong>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <small class="text-muted d-block">Order Amount</small>
+                                        <strong>{{ order.amountUsdt }} USDT</strong>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        {% if order.status.value == 'PAID' %}
+
+                            <div class="card shadow-sm">
+                                <div class="card-body p-4">
+
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                                        <h3 class="mb-0">Your Tickets</h3>
+
+                                        <span class="badge badge-primary p-2">
+                                        {{ tickets|length }} Tickets
+                                    </span>
+                                    </div>
+
+                                    {% if tickets is not empty %}
+
+                                        <div class="table-responsive">
+                                            <table class="table table-hover">
+                                                <thead>
+                                                <tr>
+                                                    <th>Ticket Number</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                {% for ticket in tickets %}
+                                                    <tr>
+                                                        <td>
+                                                            <strong>{{ ticket.ticketNumber }}</strong>
+                                                        </td>
+
+                                                        <td>
+                                                            {% if ticket.status.value == 'ACTIVE' %}
+                                                                <span class="badge badge-success">Active</span>
+                                                            {% elseif ticket.status.value == 'CLAIMED' %}
+                                                                <span class="badge badge-info">Claimed</span>
+                                                            {% elseif ticket.status.value == 'VOID' %}
+                                                                <span class="badge badge-secondary">Void</span>
+                                                            {% else %}
+                                                                <span class="badge badge-light">
+                                                                    {{ ticket.status.value }}
+                                                                </span>
+                                                            {% endif %}
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                    {% else %}
+
+                                        <div class="alert alert-info mb-0">
+                                            Your payment is confirmed, but tickets are not available yet.
+                                            Please check again shortly.
+                                        </div>
+
+                                    {% endif %}
+
+                                </div>
+                            </div>
+
+                        {% elseif order.status.value == 'PENDING' %}
+
+                            <div class="alert alert-warning">
+                                <h5>
+                                    <i class="fas fa-clock mr-2"></i>
+                                    Payment Pending
+                                </h5>
+
+                                Your payment has not been confirmed yet.
+                                Your tickets will appear here after the payment is successfully verified.
+                            </div>
+
+                        {% elseif order.status.value == 'EXPIRED' %}
+
+                            <div class="alert alert-secondary">
+                                This order has expired. No tickets have been issued for this order.
+                            </div>
+
+                        {% elseif order.status.value == 'CANCELLED' %}
+
+                            <div class="alert alert-danger">
+                                This order has been cancelled. No tickets have been issued for this order.
+                            </div>
+
+                        {% endif %}
+
+                        <div class="text-center mt-4">
+                            <a href="{{ path('app_my_tickets') }}" class="btn btn-outline-primary">
+                                Retrieve Another Order
+                            </a>
+
+                            <a href="{{ path('app_home') }}" class="btn btn-link">
+                                Back to Home
+                            </a>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+{% endblock %}
