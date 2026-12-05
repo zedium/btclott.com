@@ -20,6 +20,11 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class CheckoutController extends AbstractController
 {
+    private const SUPPORTED_PAY_CURRENCIES = [
+        'usdttrc20',
+        'trx',
+    ];
+
     #[Route(
         '/checkout/{code}',
         name: 'app_checkout',
@@ -58,6 +63,7 @@ final class CheckoutController extends AbstractController
         }
 
         $payoutAddress = '';
+        $payCurrency = 'usdttrc20';
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid(
@@ -73,6 +79,30 @@ final class CheckoutController extends AbstractController
                 (string) $request->request->get('payout_address', '')
             );
 
+            $payCurrency = strtolower(trim(
+                (string) $request->request->get('pay_currency', '')
+            ));
+
+            // Validate the selected payment currency.
+            if (!in_array(
+                $payCurrency,
+                self::SUPPORTED_PAY_CURRENCIES,
+                true
+            )) {
+                $this->addFlash(
+                    'error',
+                    'Please select a valid payment currency.'
+                );
+
+                return $this->render('checkout/index.html.twig', [
+                    'package' => $package,
+                    'draw' => $draw,
+                    'payoutAddress' => $payoutAddress,
+                    'payCurrency' => $payCurrency,
+                ]);
+            }
+
+            // Validate the Bitcoin prize payout address.
             if (!$bitcoinAddressValidator->isValid($payoutAddress)) {
                 $this->addFlash(
                     'error',
@@ -83,6 +113,7 @@ final class CheckoutController extends AbstractController
                     'package' => $package,
                     'draw' => $draw,
                     'payoutAddress' => $payoutAddress,
+                    'payCurrency' => $payCurrency,
                 ]);
             }
 
@@ -109,7 +140,10 @@ final class CheckoutController extends AbstractController
             $recoveryCode = $order->consumePlainRecoveryCode();
 
             try {
-                $payment = $paymentService->createPayment($order);
+                $payment = $paymentService->createPayment(
+                    $order,
+                    $payCurrency
+                );
 
                 return $this->render('checkout/created.html.twig', [
                     'order' => $order,
@@ -137,6 +171,7 @@ final class CheckoutController extends AbstractController
             'package' => $package,
             'draw' => $draw,
             'payoutAddress' => $payoutAddress,
+            'payCurrency' => $payCurrency,
         ]);
     }
 }

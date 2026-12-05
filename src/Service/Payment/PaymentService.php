@@ -1,6 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service\Payment;
+
 use App\Entity\Order;
 use App\Entity\Payment;
 use App\Enum\OrderStatus;
@@ -11,7 +14,7 @@ use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Throwable;
 
-class PaymentService
+final class PaymentService
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -20,8 +23,11 @@ class PaymentService
         private readonly string $callbackUrl,
     ) {
     }
-    public function createPayment(Order $order): Payment
-    {
+
+    public function createPayment(
+        Order $order,
+        string $payCurrency
+    ): Payment {
         if ($order->getStatus() !== OrderStatus::PENDING) {
             throw new RuntimeException(
                 'A payment can only be created for a pending order.'
@@ -35,43 +41,19 @@ class PaymentService
         }
 
         // Create and persist the payment attempt before contacting the provider.
-        $payment = new Payment($order);
+        $payment = new Payment($order, $payCurrency);
 
         $this->entityManager->persist($payment);
         $this->entityManager->flush();
 
+        // Contact NOWPayments.
         try {
             $response = $this->nowPaymentsClient->createPayment(
                 $payment->getPriceAmount(),
+                $payment->getPayCurrency(),
                 $order->getPublicId(),
                 $this->callbackUrl
             );
-
-            $expiresAt = null;
-
-            if (
-                isset($response['expiration_estimate_date']) &&
-                is_string($response['expiration_estimate_date']) &&
-                $response['expiration_estimate_date'] !== ''
-            ) {
-                $expiresAt = new DateTimeImmutable(
-                    $response['expiration_estimate_date'],
-                    new DateTimeZone('UTC')
-                );
-            }
-
-            $payment->setProviderCreated(
-                (string) $response['payment_id'],
-                $response['pay_address'],
-                (string) $response['pay_amount'],
-                $expiresAt,
-                $response
-            );
-
-            $this->entityManager->flush();
-
-            return $payment;
-
         } catch (Throwable $exception) {
             try {
                 $payment->markCreationFailed();
@@ -91,5 +73,32 @@ class PaymentService
                 $exception
             );
         }
+
+        // Extract the provider expiration date, if available.
+        $expiresAt = null;
+
+        if (
+            isset($response['expiration_estimate_date']) &&
+            is_string($response['expiration_estimate_date']) &&
+            $response['expiration_estimate_date'] !== ''
+        ) {
+            $expiresAt = new DateTimeImmutable(
+                $response['expiration_estimate_date'],
+                new DateTimeZone('UTC')
+            );
+        }
+
+        // Store the provider-created payment details.
+        $payment->setProviderCreated(
+            (string) $response['payment_id'],
+            $response['pay_address'],
+            (string) $response['pay_amount'],
+            $expiresAt,
+            $response
+        );
+
+        $this->entityManager->flush();
+
+        return $payment;
     }
 }

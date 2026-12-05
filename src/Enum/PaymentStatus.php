@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enum;
 
 enum PaymentStatus: string
@@ -17,4 +19,6 @@ enum PaymentStatus: string
     case FAILED = 'FAILED';
     case EXPIRED = 'EXPIRED';
     case REFUNDED = 'REFUNDED';
+
+    case MANUAL_REVIEW = 'MANUAL_REVIEW';
 }

@@ -14,7 +14,10 @@ final class NowPaymentsClient
 {
     private const API_URL = 'https://api.nowpayments.io/v1/payment';
 
-    private const PAY_CURRENCY = 'usdttrc20';
+    private const SUPPORTED_PAY_CURRENCIES = [
+        'usdttrc20',
+        'trx',
+    ];
 
     private const PRICE_CURRENCY = 'usd';
 
@@ -35,10 +38,12 @@ final class NowPaymentsClient
      */
     public function createPayment(
         string $priceAmount,
+        string $payCurrency,
         string $orderPublicId,
         string $callbackUrl
     ): array {
         $priceAmount = trim($priceAmount);
+        $payCurrency = strtolower(trim($payCurrency));
         $orderPublicId = trim($orderPublicId);
         $callbackUrl = trim($callbackUrl);
 
@@ -49,6 +54,12 @@ final class NowPaymentsClient
         if (bccomp($priceAmount, '0', 8) <= 0) {
             throw new \InvalidArgumentException(
                 'Payment amount must be greater than zero.'
+            );
+        }
+
+        if (!in_array($payCurrency, self::SUPPORTED_PAY_CURRENCIES, true)) {
+            throw new \InvalidArgumentException(
+                'Unsupported NOWPayments payment currency.'
             );
         }
 
@@ -73,7 +84,7 @@ final class NowPaymentsClient
         try {
             $payload = [
                 'price_currency' => self::PRICE_CURRENCY,
-                'pay_currency' => self::PAY_CURRENCY,
+                'pay_currency' => $payCurrency,
                 'ipn_callback_url' => $callbackUrl,
                 'order_id' => $orderPublicId,
                 'order_description' => 'Bitcoin Lottery Order ' . $orderPublicId,

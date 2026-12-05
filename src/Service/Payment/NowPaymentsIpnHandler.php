@@ -14,13 +14,11 @@ use DateTimeZone;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use RuntimeException;
-use Throwable;
 
 final class NowPaymentsIpnHandler
 {
     private const PROVIDER = 'NOWPAYMENTS';
     private const PRICE_CURRENCY = 'usd';
-    private const PAY_CURRENCY = 'usdttrc20';
     private const AMOUNT_SCALE = 8;
 
     public function __construct(
@@ -50,8 +48,6 @@ final class NowPaymentsIpnHandler
         );
 
         $nextStatus = $this->mapStatus($providerStatus);
-
-        $this->validateCurrency($payload);
 
         $this->entityManager->wrapInTransaction(
             function (EntityManagerInterface $entityManager) use (
@@ -99,7 +95,72 @@ final class NowPaymentsIpnHandler
                     );
                 }
 
-                $this->validateAmounts($payment, $payload);
+                $transactionId = $this->optionalString(
+                        $payload,
+                        'payin_hash'
+                    ) ?? $this->optionalString(
+                        $payload,
+                        'transaction_id'
+                    );
+
+                /*
+                 * Wrong asset or provider-reported wrong asset confirmation.
+                 *
+                 * Do not interpret amounts from a different asset as the
+                 * expected payment currency.
+                 */
+                $priceCurrency = $this->optionalString(
+                    $payload,
+                    'price_currency'
+                );
+
+                $payCurrency = $this->optionalString(
+                    $payload,
+                    'pay_currency'
+                );
+
+                $currencyMismatch =
+                    $priceCurrency === null ||
+                    strtolower($priceCurrency) !== self::PRICE_CURRENCY ||
+                    $payCurrency === null ||
+                    strtolower($payCurrency) !== $payment->getPayCurrency();
+
+                if (
+                    $nextStatus === PaymentStatus::MANUAL_REVIEW ||
+                    $currencyMismatch
+                ) {
+                    $payment->updateFromProvider(
+                        PaymentStatus::MANUAL_REVIEW,
+                        $providerStatus,
+                        null,
+                        null,
+                        null,
+                        $transactionId,
+                        $payload
+                    );
+
+                    return;
+                }
+
+                /*
+                 * Amount validation.
+                 *
+                 * A mismatch is not treated as a successful payment.
+                 * It is retained for manual investigation.
+                 */
+                if (!$this->amountsMatch($payment, $payload, $nextStatus)) {
+                    $payment->updateFromProvider(
+                        PaymentStatus::MANUAL_REVIEW,
+                        $providerStatus,
+                        null,
+                        null,
+                        null,
+                        $transactionId,
+                        $payload
+                    );
+
+                    return;
+                }
 
                 $actuallyPaid = $this->optionalAmount(
                     $payload,
@@ -115,14 +176,6 @@ final class NowPaymentsIpnHandler
                     $payload,
                     'outcome_currency'
                 );
-
-                $transactionId = $this->optionalString(
-                        $payload,
-                        'payin_hash'
-                    ) ?? $this->optionalString(
-                        $payload,
-                        'transaction_id'
-                    );
 
                 $updated = $payment->updateFromProvider(
                     $nextStatus,
@@ -142,71 +195,60 @@ final class NowPaymentsIpnHandler
                     return;
                 }
 
-                // A late payment must not fulfill an expired order.
-                if ($lockedOrder->getStatus() === OrderStatus::PENDING) {
-                    $now = self::nowUtc();
-
-                    if ($lockedOrder->getExpiresAt() <= $now) {
-                        $lockedOrder->markAsExpired();
-                        return;
-                    }
-
-                    $lockedOrder->markAsPaid($now);
-
-                    for (
-                        $i = 0;
-                        $i < $lockedOrder->getTicketQuantity();
-                        $i++
-                    ) {
-                        $ticket = new Ticket($lockedOrder);
-                        $entityManager->persist($ticket);
-                    }
-
+                /*
+                 * A late payment must not fulfill an expired order.
+                 * Only a PENDING order can be fulfilled.
+                 */
+                if ($lockedOrder->getStatus() !== OrderStatus::PENDING) {
                     return;
                 }
 
-                // Already paid, expired or cancelled orders are never fulfilled again.
+                $now = self::nowUtc();
+
+                if ($lockedOrder->getExpiresAt() <= $now) {
+                    $lockedOrder->markAsExpired();
+                    return;
+                }
+
+                /*
+                 * Mark the order paid and create its tickets in the same
+                 * database transaction.
+                 */
+                $lockedOrder->markAsPaid($now);
+
+                for (
+                    $i = 0;
+                    $i < $lockedOrder->getTicketQuantity();
+                    $i++
+                ) {
+                    $ticket = new Ticket($lockedOrder);
+                    $entityManager->persist($ticket);
+                }
             }
         );
     }
 
     /**
+     * Verify provider price and cryptocurrency amounts.
+     *
+     * For FINISHED payments, actually_paid and pay_amount are mandatory.
+     * The received amount must be at least the expected amount.
+     *
      * @param array<string, mixed> $payload
      */
-    private function validateCurrency(array $payload): void
-    {
-        $priceCurrency = strtolower(
-            $this->requiredString($payload, 'price_currency')
-        );
-
-        $payCurrency = strtolower(
-            $this->requiredString($payload, 'pay_currency')
-        );
-
-        if ($priceCurrency !== self::PRICE_CURRENCY) {
-            throw new RuntimeException(
-                'Unexpected payment price currency.'
-            );
-        }
-
-        if ($payCurrency !== self::PAY_CURRENCY) {
-            throw new RuntimeException(
-                'Unexpected payment cryptocurrency.'
-            );
-        }
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     */
-    private function validateAmounts(
+    private function amountsMatch(
         Payment $payment,
-        array $payload
-    ): void {
-        $priceAmount = $this->requiredAmount(
+        array $payload,
+        PaymentStatus $nextStatus
+    ): bool {
+        $priceAmount = $this->optionalAmount(
             $payload,
             'price_amount'
         );
+
+        if ($priceAmount === null) {
+            return false;
+        }
 
         if (
             bccomp(
@@ -215,10 +257,10 @@ final class NowPaymentsIpnHandler
                 self::AMOUNT_SCALE
             ) !== 0
         ) {
-            throw new RuntimeException(
-                'Payment price amount does not match the order.'
-            );
+            return false;
         }
+
+        $storedPayAmount = $payment->getPayAmount();
 
         $providerPayAmount = $this->optionalAmount(
             $payload,
@@ -227,22 +269,53 @@ final class NowPaymentsIpnHandler
 
         if (
             $providerPayAmount !== null &&
-            $payment->getPayAmount() !== null &&
+            $storedPayAmount !== null &&
             bccomp(
                 $providerPayAmount,
-                $payment->getPayAmount(),
+                $storedPayAmount,
                 self::AMOUNT_SCALE
             ) !== 0
         ) {
-            throw new RuntimeException(
-                'Payment cryptocurrency amount does not match.'
-            );
+            return false;
         }
+
+        if ($nextStatus !== PaymentStatus::FINISHED) {
+            return true;
+        }
+
+        /*
+         * A finished payment must contain both the expected cryptocurrency
+         * amount and the provider-reported amount actually received.
+         */
+        if (
+            $storedPayAmount === null ||
+            $providerPayAmount === null
+        ) {
+            return false;
+        }
+
+        $actuallyPaid = $this->optionalAmount(
+            $payload,
+            'actually_paid'
+        );
+
+        if ($actuallyPaid === null) {
+            return false;
+        }
+
+        if (
+            bccomp(
+                $actuallyPaid,
+                $storedPayAmount,
+                self::AMOUNT_SCALE
+            ) < 0
+        ) {
+            return false;
+        }
+
+        return true;
     }
 
-    /**
-     * @param array<string, mixed> $payload
-     */
     private function mapStatus(string $status): PaymentStatus
     {
         return match ($status) {
@@ -255,6 +328,10 @@ final class NowPaymentsIpnHandler
             'failed' => PaymentStatus::FAILED,
             'expired' => PaymentStatus::EXPIRED,
             'refunded' => PaymentStatus::REFUNDED,
+
+            // Requires investigation; never fulfills an order.
+            'wrong_asset_confirmed' => PaymentStatus::MANUAL_REVIEW,
+
             default => throw new RuntimeException(
                 'Unsupported NOWPayments payment status.'
             ),
@@ -307,24 +384,6 @@ final class NowPaymentsIpnHandler
         }
 
         return trim((string) $value);
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     */
-    private function requiredAmount(
-        array $payload,
-        string $key
-    ): string {
-        $amount = $this->optionalAmount($payload, $key);
-
-        if ($amount === null) {
-            throw new RuntimeException(
-                sprintf('Missing IPN amount: %s.', $key)
-            );
-        }
-
-        return $amount;
     }
 
     /**

@@ -1,7 +1,7 @@
 
 {% extends 'base.html.twig' %}
 
-{% block title %}تکمیل سفارش | BTC Lott{% endblock %}
+{% block title %}Complete Your Order | BTC Lott{% endblock %}
 
 {% block body %}
 
@@ -9,9 +9,9 @@
         <div class="container">
             <div class="row">
                 <div class="col-12 text-center">
-                    <h1 class="mb-3">تکمیل سفارش</h1>
+                    <h1 class="mb-3">Complete Your Order</h1>
                     <p class="text-muted">
-                        اطلاعات سفارش را بررسی کنید و آدرس کیف پول بیت‌کوین خود را وارد کنید.
+                        Review your order details and provide your Bitcoin wallet address.
                     </p>
                 </div>
             </div>
@@ -33,28 +33,23 @@
                     <div class="card shadow-sm border-0 mb-4">
                         <div class="card-body p-4">
 
-                            <h4 class="mb-4">خلاصه بسته انتخاب‌شده</h4>
+                            <h4 class="mb-4">Order Summary</h4>
 
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-muted">نام بسته</span>
+                                <span class="text-muted">Package</span>
                                 <strong>{{ package.name }}</strong>
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-muted">تعداد بلیت</span>
+                                <span class="text-muted">Number of Tickets</span>
                                 <strong>{{ package.ticketQuantity }}</strong>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-muted">قیمت</span>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Order Price</span>
                                 <strong>
                                     {{ package.priceUsdt|number_format(2, '.', ',') }} USDT
                                 </strong>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">روش پرداخت</span>
-                                <strong>USDT - TRC20</strong>
                             </div>
 
                         </div>
@@ -63,11 +58,10 @@
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4">
 
-                            <h4 class="mb-2">آدرس کیف پول بیت‌کوین</h4>
+                            <h4 class="mb-2">Payment Method</h4>
 
                             <p class="text-muted mb-4">
-                                در صورت برنده شدن، جایزه بیت‌کوین به این آدرس ارسال خواهد شد.
-                                لطفاً آدرس را با دقت وارد کنید.
+                                Choose the cryptocurrency you want to use for this payment.
                             </p>
 
                             <form method="post"
@@ -77,9 +71,66 @@
                                        name="_token"
                                        value="{{ csrf_token('checkout_' ~ package.id) }}">
 
+                                <div class="mb-4">
+
+                                    <div class="form-check border rounded p-3 mb-3">
+                                        <input
+                                            class="form-check-input"
+                                            type="radio"
+                                            id="pay_currency_usdt"
+                                            name="pay_currency"
+                                            value="usdttrc20"
+                                            {% if payCurrency|default('usdttrc20') == 'usdttrc20' %}checked{% endif %}
+                                            required
+                                        >
+
+                                        <label class="form-check-label w-100"
+                                               for="pay_currency_usdt">
+                                            <strong>USDT (TRC20)</strong>
+                                            <span class="d-block text-muted small mt-1">
+                                                Pay with Tether USD on the TRON network.
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                    <div class="form-check border rounded p-3">
+                                        <input
+                                            class="form-check-input"
+                                            type="radio"
+                                            id="pay_currency_trx"
+                                            name="pay_currency"
+                                            value="trx"
+                                            {% if payCurrency|default('usdttrc20') == 'trx' %}checked{% endif %}
+                                            required
+                                        >
+
+                                        <label class="form-check-label w-100"
+                                               for="pay_currency_trx">
+                                            <strong>TRX (TRON)</strong>
+                                            <span class="d-block text-muted small mt-1">
+                                                Pay with native TRON cryptocurrency.
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                </div>
+
+                                <div class="alert alert-info">
+                                    <strong>Important:</strong>
+                                    Send only the cryptocurrency selected above
+                                    to the payment address provided on the next page.
+                                </div>
+
+                                <h4 class="mb-2">Bitcoin Prize Wallet Address</h4>
+
+                                <p class="text-muted mb-4">
+                                    If you win, your Bitcoin prize will be sent to this address.
+                                    Please make sure the address is correct.
+                                </p>
+
                                 <div class="form-group mb-4">
                                     <label for="payout_address" class="form-label">
-                                        آدرس Bitcoin Mainnet
+                                        Bitcoin Mainnet Address
                                     </label>
 
                                     <input
@@ -87,7 +138,7 @@
                                         id="payout_address"
                                         name="payout_address"
                                         class="form-control"
-                                        placeholder="مثلاً bc1q..."
+                                        placeholder="e.g. bc1q..."
                                         value="{{ payoutAddress|default('') }}"
                                         maxlength="120"
                                         autocomplete="off"
@@ -97,15 +148,15 @@
                                     >
 
                                     <small class="form-text text-muted">
-                                        فقط آدرس شبکه اصلی بیت‌کوین پذیرفته می‌شود.
-                                        آدرس‌های Testnet معتبر نیستند.
+                                        Only Bitcoin Mainnet addresses are accepted.
+                                        Testnet addresses are not supported.
                                     </small>
                                 </div>
 
                                 <div class="alert alert-info">
-                                    <strong>توجه:</strong>
-                                    این آدرس برای دریافت جایزه استفاده می‌شود،
-                                    نه برای پرداخت سفارش.
+                                    <strong>Note:</strong>
+                                    This address is used to receive your Bitcoin prize,
+                                    not to make your payment.
                                 </div>
 
                                 <div class="form-check mb-4">
@@ -117,12 +168,12 @@
                                     >
 
                                     <label class="form-check-label" for="confirm_address">
-                                        صحت آدرس کیف پول و تعلق آن به شبکه اصلی بیت‌کوین را تأیید می‌کنم.
+                                        I confirm that this is my correct Bitcoin Mainnet wallet address.
                                     </label>
                                 </div>
 
                                 <button type="submit" class="btn btn-primary btn-lg w-100">
-                                    ثبت سفارش
+                                    Continue to Payment
                                 </button>
 
                             </form>
@@ -132,7 +183,7 @@
 
                     <div class="text-center mt-4">
                         <a href="{{ path('app_home') }}" class="text-muted">
-                            بازگشت به صفحه اصلی
+                            Back to Home
                         </a>
                     </div>
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Enum\OrderStatus;
@@ -7,25 +9,41 @@ use App\Enum\PaymentStatus;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
+use DomainException;
+use InvalidArgumentException;
 
 #[ORM\Entity]
 #[ORM\Table(
     name: 'payments',
     uniqueConstraints: [
-        new ORM\UniqueConstraint(name: 'uniq_payment_public_id', columns: ['public_id']),
+        new ORM\UniqueConstraint(
+            name: 'uniq_payment_public_id',
+            columns: ['public_id']
+        ),
         new ORM\UniqueConstraint(
             name: 'uniq_payment_provider_id',
             columns: ['provider', 'provider_payment_id']
         ),
     ],
     indexes: [
-        new ORM\Index(name: 'idx_payment_order_status', columns: ['order_id', 'status']),
-        new ORM\Index(name: 'idx_payment_created_at', columns: ['created_at']),
+        new ORM\Index(
+            name: 'idx_payment_order_status',
+            columns: ['order_id', 'status']
+        ),
+        new ORM\Index(
+            name: 'idx_payment_created_at',
+            columns: ['created_at']
+        ),
     ]
 )]
 class Payment
 {
     private const AMOUNT_SCALE = 8;
+
+    private const SUPPORTED_PAY_CURRENCIES = [
+        'usdttrc20',
+        'trx',
+    ];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -58,10 +76,10 @@ class Payment
     private string $priceAmount;
 
     #[ORM\Column(name: 'pay_currency', length: 30)]
-    private string $payCurrency = 'usdttrc20';
+    private string $payCurrency;
 
     #[ORM\Column(name: 'network', length: 20)]
-    private string $network = 'TRC20';
+    private string $network;
 
     #[ORM\Column(name: 'pay_amount', type: 'decimal', precision: 24, scale: 8, nullable: true)]
     private ?string $payAmount = null;
@@ -102,16 +120,27 @@ class Payment
     #[ORM\Column(name: 'finished_at', type: 'datetime_immutable', nullable: true)]
     private ?DateTimeImmutable $finishedAt = null;
 
-    public function __construct(Order $order)
-    {
+    public function __construct(
+        Order $order,
+        string $payCurrency = 'usdttrc20'
+    ) {
         if ($order->getStatus() !== OrderStatus::PENDING) {
-            throw new \DomainException('Cannot create a payment for a non-pending order.');
+            throw new DomainException(
+                'Cannot create a payment for a non-pending order.'
+            );
         }
 
+        $payCurrency = self::normalizePayCurrency($payCurrency);
+
         $now = self::nowUtc();
+
         $this->publicId = bin2hex(random_bytes(16));
         $this->order = $order;
         $this->priceAmount = self::normalizeAmount($order->getAmountUsdt());
+
+        $this->payCurrency = $payCurrency;
+        $this->network = self::getNetworkForCurrency($payCurrency);
+
         $this->createdAt = $now;
         $this->updatedAt = $now;
 
@@ -126,23 +155,38 @@ class Payment
         ?array $providerData = null
     ): void {
         if ($this->status !== PaymentStatus::CREATING) {
-            throw new \DomainException('Payment is not in CREATING status.');
+            throw new DomainException(
+                'Payment is not in CREATING status.'
+            );
         }
 
         $providerPaymentId = trim($providerPaymentId);
         $payAddress = trim($payAddress);
 
-        if ($providerPaymentId === '' || mb_strlen($providerPaymentId) > 100) {
-            throw new \InvalidArgumentException('Invalid provider payment ID.');
+        if (
+            $providerPaymentId === '' ||
+            mb_strlen($providerPaymentId) > 100
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid provider payment ID.'
+            );
         }
 
-        if ($payAddress === '' || mb_strlen($payAddress) > 255) {
-            throw new \InvalidArgumentException('Invalid payment address.');
+        if (
+            $payAddress === '' ||
+            mb_strlen($payAddress) > 255
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid payment address.'
+            );
         }
 
         $payAmount = self::normalizeAmount($payAmount);
+
         if (bccomp($payAmount, '0', self::AMOUNT_SCALE) <= 0) {
-            throw new \InvalidArgumentException('Pay amount must be greater than zero.');
+            throw new InvalidArgumentException(
+                'Pay amount must be greater than zero.'
+            );
         }
 
         $this->providerPaymentId = $providerPaymentId;
@@ -152,23 +196,30 @@ class Payment
         $this->providerData = $providerData;
         $this->providerStatus = 'waiting';
         $this->status = PaymentStatus::WAITING;
+
         $this->touch();
     }
 
     public function markCreationFailed(?array $providerData = null): void
     {
         if ($this->status !== PaymentStatus::CREATING) {
-            throw new \DomainException('Only a CREATING payment can fail during creation.');
+            throw new DomainException(
+                'Only a CREATING payment can fail during creation.'
+            );
         }
 
         $this->status = PaymentStatus::CREATE_FAILED;
         $this->providerData = $providerData;
+
         $this->touch();
     }
 
     /**
-     * Apply a status already authenticated and mapped by the provider adapter.
-     * Returns false for stale/out-of-order status transitions.
+     * Apply a status authenticated and mapped by the provider adapter.
+     *
+     * Returns false when the transition is not allowed or the update is stale.
+     *
+     * @param array<string, mixed>|null $webhookPayload
      */
     public function updateFromProvider(
         PaymentStatus $status,
@@ -179,13 +230,30 @@ class Payment
         ?string $transactionId = null,
         ?array $webhookPayload = null
     ): bool {
-        if (in_array($status, [PaymentStatus::CREATING, PaymentStatus::CREATE_FAILED], true)) {
-            throw new \InvalidArgumentException('Invalid provider update status.');
+        if (
+            in_array(
+                $status,
+                [
+                    PaymentStatus::CREATING,
+                    PaymentStatus::CREATE_FAILED,
+                ],
+                true
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid provider update status.'
+            );
         }
 
         $providerStatus = trim($providerStatus);
-        if ($providerStatus === '' || mb_strlen($providerStatus) > 50) {
-            throw new \InvalidArgumentException('Invalid provider status.');
+
+        if (
+            $providerStatus === '' ||
+            mb_strlen($providerStatus) > 50
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid provider status.'
+            );
         }
 
         if ($actuallyPaid !== null) {
@@ -196,21 +264,35 @@ class Payment
             $outcomeAmount = self::normalizeAmount($outcomeAmount);
         }
 
-        // Provider-reported cumulative paid amount must never move backwards.
+        // Cumulative paid amount must never move backwards.
         if (
             $actuallyPaid !== null &&
             $this->actuallyPaid !== null &&
-            bccomp($actuallyPaid, $this->actuallyPaid, self::AMOUNT_SCALE) < 0
+            bccomp(
+                $actuallyPaid,
+                $this->actuallyPaid,
+                self::AMOUNT_SCALE
+            ) < 0
         ) {
             return false;
         }
 
-        if ($outcomeCurrency !== null && mb_strlen($outcomeCurrency) > 30) {
-            throw new \InvalidArgumentException('Invalid outcome currency.');
+        if (
+            $outcomeCurrency !== null &&
+            mb_strlen($outcomeCurrency) > 30
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid outcome currency.'
+            );
         }
 
-        if ($transactionId !== null && mb_strlen($transactionId) > 150) {
-            throw new \InvalidArgumentException('Invalid transaction ID.');
+        if (
+            $transactionId !== null &&
+            mb_strlen($transactionId) > 150
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid transaction ID.'
+            );
         }
 
         if (!$this->canTransitionTo($status)) {
@@ -218,33 +300,46 @@ class Payment
         }
 
         $now = self::nowUtc();
+
         $this->status = $status;
         $this->providerStatus = $providerStatus;
 
         if ($actuallyPaid !== null) {
             $this->actuallyPaid = $actuallyPaid;
         }
+
         if ($outcomeAmount !== null) {
             $this->outcomeAmount = $outcomeAmount;
         }
+
         if ($outcomeCurrency !== null) {
             $this->outcomeCurrency = $outcomeCurrency;
         }
+
         if ($transactionId !== null) {
             $this->transactionId = $transactionId;
         }
+
         if ($webhookPayload !== null) {
             $this->lastWebhookPayload = $webhookPayload;
         }
 
-        if ($status === PaymentStatus::CONFIRMED && $this->confirmedAt === null) {
+        if (
+            $status === PaymentStatus::CONFIRMED &&
+            $this->confirmedAt === null
+        ) {
             $this->confirmedAt = $now;
         }
-        if ($status === PaymentStatus::FINISHED && $this->finishedAt === null) {
+
+        if (
+            $status === PaymentStatus::FINISHED &&
+            $this->finishedAt === null
+        ) {
             $this->finishedAt = $now;
         }
 
         $this->updatedAt = $now;
+
         return true;
     }
 
@@ -255,8 +350,12 @@ class Payment
         }
 
         $transitions = [
-            PaymentStatus::CREATING->value => [PaymentStatus::WAITING],
+            PaymentStatus::CREATING->value => [
+                PaymentStatus::WAITING,
+            ],
+
             PaymentStatus::CREATE_FAILED->value => [],
+
             PaymentStatus::WAITING->value => [
                 PaymentStatus::PARTIALLY_PAID,
                 PaymentStatus::CONFIRMING,
@@ -266,7 +365,9 @@ class Payment
                 PaymentStatus::FAILED,
                 PaymentStatus::EXPIRED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
+
             PaymentStatus::PARTIALLY_PAID->value => [
                 PaymentStatus::CONFIRMING,
                 PaymentStatus::CONFIRMED,
@@ -275,7 +376,9 @@ class Payment
                 PaymentStatus::FAILED,
                 PaymentStatus::EXPIRED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
+
             PaymentStatus::CONFIRMING->value => [
                 PaymentStatus::CONFIRMED,
                 PaymentStatus::SENDING,
@@ -283,37 +386,82 @@ class Payment
                 PaymentStatus::FAILED,
                 PaymentStatus::EXPIRED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
+
             PaymentStatus::CONFIRMED->value => [
                 PaymentStatus::SENDING,
                 PaymentStatus::FINISHED,
                 PaymentStatus::FAILED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
+
             PaymentStatus::SENDING->value => [
                 PaymentStatus::FINISHED,
                 PaymentStatus::FAILED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
-            // A provider may report failure/expiry before a late chain confirmation arrives.
+
+            // Late confirmations are possible after provider failure/expiry.
             PaymentStatus::FAILED->value => [
                 PaymentStatus::CONFIRMING,
                 PaymentStatus::CONFIRMED,
                 PaymentStatus::FINISHED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
+
             PaymentStatus::EXPIRED->value => [
                 PaymentStatus::PARTIALLY_PAID,
                 PaymentStatus::CONFIRMING,
                 PaymentStatus::CONFIRMED,
                 PaymentStatus::FINISHED,
                 PaymentStatus::REFUNDED,
+                PaymentStatus::MANUAL_REVIEW,
             ],
-            PaymentStatus::FINISHED->value => [PaymentStatus::REFUNDED],
+
+            // A finished payment cannot be downgraded to manual review.
+            PaymentStatus::FINISHED->value => [
+                PaymentStatus::REFUNDED,
+            ],
+
+            // Manual review is terminal until an explicit admin workflow exists.
+            PaymentStatus::MANUAL_REVIEW->value => [],
+
             PaymentStatus::REFUNDED->value => [],
         ];
 
-        return in_array($next, $transitions[$this->status->value] ?? [], true);
+        return in_array(
+            $next,
+            $transitions[$this->status->value] ?? [],
+            true
+        );
+    }
+
+    private static function normalizePayCurrency(string $currency): string
+    {
+        $currency = strtolower(trim($currency));
+
+        if (!in_array($currency, self::SUPPORTED_PAY_CURRENCIES, true)) {
+            throw new InvalidArgumentException(
+                sprintf('Unsupported payment currency: %s', $currency)
+            );
+        }
+
+        return $currency;
+    }
+
+    private static function getNetworkForCurrency(string $currency): string
+    {
+        return match ($currency) {
+            'usdttrc20' => 'TRC20',
+            'trx' => 'TRON',
+            default => throw new InvalidArgumentException(
+                'Unsupported payment currency.'
+            ),
+        };
     }
 
     private static function normalizeAmount(string $amount): string
@@ -321,7 +469,9 @@ class Payment
         $amount = trim($amount);
 
         if (!preg_match('/^\d{1,16}(?:\.\d{1,8})?$/D', $amount)) {
-            throw new \InvalidArgumentException('Invalid DECIMAL(24,8) amount format.');
+            throw new InvalidArgumentException(
+                'Invalid DECIMAL(24,8) amount format.'
+            );
         }
 
         return bcadd($amount, '0', self::AMOUNT_SCALE);
@@ -334,7 +484,10 @@ class Payment
 
     private static function nowUtc(): DateTimeImmutable
     {
-        return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        return new DateTimeImmutable(
+            'now',
+            new DateTimeZone('UTC')
+        );
     }
 
     public function getId(): ?string { return $this->id; }
