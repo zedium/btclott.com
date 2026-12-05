@@ -26,24 +26,27 @@ final class NowPaymentsIpnSignatureValidator
      *
      * @param array<string, mixed> $payload
      */
-    public function isValid(array $payload, string $receivedSignature): bool
-    {
-        $receivedSignature = trim($receivedSignature);
+    public function isValid(
+        array $payload,
+        string $receivedSignature
+    ): bool {
+        $receivedSignature = strtolower(trim($receivedSignature));
 
         if (
             $receivedSignature === '' ||
-            !preg_match('/^[a-fA-F0-9]{128}$/D', $receivedSignature)
+            !preg_match('/^[a-f0-9]{128}$/D', $receivedSignature)
         ) {
             return false;
         }
 
-        // NOWPayments requires the top-level payload keys to be sorted.
-        ksort($payload, SORT_STRING);
-
         try {
+            $sortedPayload = $this->sortRecursively($payload);
+
             $canonicalPayload = json_encode(
-                $payload,
-                JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+                $sortedPayload,
+                JSON_UNESCAPED_SLASHES
+                | JSON_UNESCAPED_UNICODE
+                | JSON_THROW_ON_ERROR
             );
         } catch (JsonException) {
             return false;
@@ -57,7 +60,30 @@ final class NowPaymentsIpnSignatureValidator
 
         return hash_equals(
             $expectedSignature,
-            strtolower($receivedSignature)
+            $receivedSignature
         );
+    }
+
+    /**
+     * Recursively sort associative array keys.
+     *
+     * Numeric list indexes retain their original order.
+     *
+     * @param array<mixed> $data
+     * @return array<mixed>
+     */
+    private function sortRecursively(array $data): array
+    {
+        if (!array_is_list($data)) {
+            ksort($data, SORT_STRING);
+        }
+
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->sortRecursively($value);
+            }
+        }
+
+        return $data;
     }
 }

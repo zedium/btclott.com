@@ -18,6 +18,14 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class HomeController extends AbstractController
 {
+
+    #[Route('/hi', name: 'app_home1', methods: ['GET'])]
+    public function index2(): Response
+    {
+        return new Response("Hi 2 you");
+    }
+
+
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function index(EntityManagerInterface $entityManager): Response
     {
