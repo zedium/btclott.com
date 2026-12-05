@@ -1,4 +1,3 @@
-
 {% extends 'base.html.twig' %}
 
 {% block title %}Order Details | Bitcoin Lottery{% endblock %}
@@ -44,17 +43,57 @@
 
                             <hr>
 
-                            {# Recovery code #}
+                            {# Order recovery information #}
                             <div class="alert alert-warning border-warning mb-4" role="alert">
+
                                 <div class="d-flex align-items-center mb-2">
-                                    <i class="fas fa-key me-2"></i>
-                                    <strong>Important: Save Your Recovery Code</strong>
+                                    <i class="fas fa-shield-alt me-2"></i>
+                                    <strong>Important: Save Your Order Recovery Information</strong>
                                 </div>
 
                                 <p>
-                                    This code is the only way to access your order and tickets later.
-                                    We do not store the original code and cannot recover it for you.
+                                    You must save BOTH your Order ID and Recovery Code.
+                                    You will need both of them to retrieve your order and tickets later.
+                                    We cannot recover your Recovery Code if you lose it.
                                 </p>
+
+                                {# Order ID #}
+                                <label for="order-id" class="form-label fw-bold">
+                                    Order ID
+                                </label>
+
+                                <div class="input-group mb-3">
+                                    <input
+                                        type="text"
+                                        id="order-id"
+                                        class="form-control font-monospace"
+                                        value="{{ order.publicId }}"
+                                        readonly
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                        aria-label="Order ID"
+                                    >
+
+                                    <button
+                                        class="btn btn-outline-dark copy-button"
+                                        type="button"
+                                        data-copy-target="order-id"
+                                        data-feedback-target="order-id-feedback"
+                                    >
+                                        <i class="fas fa-copy me-1"></i>
+                                        Copy
+                                    </button>
+                                </div>
+
+                                <div id="order-id-feedback"
+                                     class="small text-success mb-3"
+                                     role="status"
+                                     aria-live="polite"></div>
+
+                                {# Recovery Code #}
+                                <label for="recovery-code" class="form-label fw-bold">
+                                    Recovery Code
+                                </label>
 
                                 <div class="input-group mb-3">
                                     <input
@@ -69,26 +108,33 @@
                                     >
 
                                     <button
-                                        class="btn btn-outline-dark"
+                                        class="btn btn-outline-dark copy-button"
                                         type="button"
-                                        id="copy-recovery-code"
+                                        data-copy-target="recovery-code"
+                                        data-feedback-target="recovery-code-feedback"
                                     >
                                         <i class="fas fa-copy me-1"></i>
                                         Copy
                                     </button>
                                 </div>
 
-                                <div id="copy-feedback"
-                                     class="small text-success mb-2"
+                                <div id="recovery-code-feedback"
+                                     class="small text-success mb-3"
                                      role="status"
                                      aria-live="polite"></div>
 
-                                <ul class="mb-0">
-                                    <li>Save this code somewhere safe.</li>
-                                    <li>Do not share it with anyone.</li>
-                                    <li>You will need it to retrieve your order and tickets.</li>
-                                    <li>This code will not be shown again after you leave this page.</li>
+                                <hr>
+
+                                <strong>Important Instructions</strong>
+
+                                <ul class="mb-0 mt-2">
+                                    <li>Save both your Order ID and Recovery Code somewhere safe.</li>
+                                    <li>You need BOTH values to retrieve your order and tickets.</li>
+                                    <li>Do not share your Recovery Code with anyone.</li>
+                                    <li>Your Recovery Code will not be shown again after you leave this page.</li>
+                                    <li>Your Order ID alone cannot be used to access your tickets.</li>
                                 </ul>
+
                             </div>
 
                             <hr>
@@ -102,7 +148,7 @@
                                     <tr>
                                         <th style="width: 40%;">Order ID</th>
                                         <td>
-                                            <code>{{ order.publicId }}</code>
+                                            <code class="text-break">{{ order.publicId }}</code>
                                         </td>
                                     </tr>
 
@@ -182,7 +228,6 @@
 
                             {% if payment %}
 
-                                {# Determine payment currency and network #}
                                 {% set isTrxPayment = payment.payCurrency == 'trx' %}
                                 {% set paymentCurrencyLabel = isTrxPayment ? 'TRX' : 'USDT' %}
                                 {% set paymentNetworkLabel = isTrxPayment ? 'TRON' : 'TRON (TRC20)' %}
@@ -327,8 +372,8 @@
                                 <a href="{{ path('app_my_tickets') }}" class="btn btn-outline-primary">
                                     My Tickets
                                 </a>
-                                <a href="{{ path('app_home') }}"
-                                   class="btn btn-primary">
+
+                                <a href="{{ path('app_home') }}" class="btn btn-primary">
                                     Back to Home
                                 </a>
                             </div>
@@ -343,24 +388,28 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const copyButton = document.getElementById('copy-recovery-code');
-            const recoveryInput = document.getElementById('recovery-code');
-            const feedback = document.getElementById('copy-feedback');
+            document.querySelectorAll('.copy-button').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    const targetId = button.dataset.copyTarget;
+                    const feedbackId = button.dataset.feedbackTarget;
 
-            if (!copyButton || !recoveryInput || !feedback) {
-                return;
-            }
+                    const input = document.getElementById(targetId);
+                    const feedback = document.getElementById(feedbackId);
 
-            copyButton.addEventListener('click', async function () {
-                try {
-                    await navigator.clipboard.writeText(recoveryInput.value);
-                    feedback.textContent = 'Recovery code copied successfully.';
-                } catch (error) {
-                    recoveryInput.focus();
-                    recoveryInput.select();
+                    if (!input || !feedback) {
+                        return;
+                    }
 
-                    feedback.textContent = 'Select the code and copy it manually.';
-                }
+                    try {
+                        await navigator.clipboard.writeText(input.value);
+                        feedback.textContent = 'Copied successfully.';
+                    } catch (error) {
+                        input.focus();
+                        input.select();
+
+                        feedback.textContent = 'Select the value and copy it manually.';
+                    }
+                });
             });
         });
     </script>
