@@ -140,20 +140,20 @@
                                         <td>
                                             {% if order.status.value == 'PENDING' %}
                                                 <span class="badge bg-warning text-dark">
-                                                Pending Payment
-                                            </span>
+                                                    Pending Payment
+                                                </span>
                                             {% elseif order.status.value == 'PAID' %}
                                                 <span class="badge bg-success">
-                                                Paid
-                                            </span>
+                                                    Paid
+                                                </span>
                                             {% elseif order.status.value == 'EXPIRED' %}
                                                 <span class="badge bg-secondary">
-                                                Expired
-                                            </span>
+                                                    Expired
+                                                </span>
                                             {% else %}
                                                 <span class="badge bg-secondary">
-                                                {{ order.status.value }}
-                                            </span>
+                                                    {{ order.status.value }}
+                                                </span>
                                             {% endif %}
                                         </td>
                                     </tr>
@@ -182,6 +182,11 @@
 
                             {% if payment %}
 
+                                {# Determine payment currency and network #}
+                                {% set isTrxPayment = payment.payCurrency == 'trx' %}
+                                {% set paymentCurrencyLabel = isTrxPayment ? 'TRX' : 'USDT' %}
+                                {% set paymentNetworkLabel = isTrxPayment ? 'TRON' : 'TRON (TRC20)' %}
+
                                 <div class="alert alert-info" role="alert">
                                     <strong>Payment Required</strong>
                                     <p class="mb-0 mt-2">
@@ -205,45 +210,51 @@
                                             <td>
                                                 {% if payment.status.value == 'WAITING' %}
                                                     <span class="badge bg-warning text-dark">
-                                                    Waiting for Payment
-                                                </span>
+                                                        Waiting for Payment
+                                                    </span>
                                                 {% elseif payment.status.value == 'CONFIRMING' %}
                                                     <span class="badge bg-info text-dark">
-                                                    Confirming
-                                                </span>
+                                                        Confirming
+                                                    </span>
                                                 {% elseif payment.status.value == 'CONFIRMED' %}
                                                     <span class="badge bg-info">
-                                                    Confirmed
-                                                </span>
+                                                        Confirmed
+                                                    </span>
                                                 {% elseif payment.status.value == 'FINISHED' %}
                                                     <span class="badge bg-success">
-                                                    Finished
-                                                </span>
+                                                        Finished
+                                                    </span>
                                                 {% elseif payment.status.value == 'FAILED' %}
                                                     <span class="badge bg-danger">
-                                                    Failed
-                                                </span>
+                                                        Failed
+                                                    </span>
                                                 {% elseif payment.status.value == 'EXPIRED' %}
                                                     <span class="badge bg-secondary">
-                                                    Expired
-                                                </span>
+                                                        Expired
+                                                    </span>
+                                                {% elseif payment.status.value == 'MANUAL_REVIEW' %}
+                                                    <span class="badge bg-danger">
+                                                        Manual Review Required
+                                                    </span>
                                                 {% else %}
                                                     <span class="badge bg-secondary">
-                                                    {{ payment.status.value }}
-                                                </span>
+                                                        {{ payment.status.value }}
+                                                    </span>
                                                 {% endif %}
                                             </td>
                                         </tr>
 
                                         <tr>
                                             <th>Payment Currency</th>
-                                            <td>USDT</td>
+                                            <td>
+                                                <strong>{{ paymentCurrencyLabel }}</strong>
+                                            </td>
                                         </tr>
 
                                         <tr>
                                             <th>Network</th>
                                             <td>
-                                                <strong>TRON (TRC20)</strong>
+                                                <strong>{{ paymentNetworkLabel }}</strong>
                                             </td>
                                         </tr>
 
@@ -251,7 +262,7 @@
                                             <th>Exact Amount to Send</th>
                                             <td>
                                                 <strong class="text-primary fs-5">
-                                                    {{ payment.payAmount }} USDT
+                                                    {{ payment.payAmount }} {{ paymentCurrencyLabel }}
                                                 </strong>
                                             </td>
                                         </tr>
@@ -280,9 +291,15 @@
                                     <strong>Important Payment Instructions</strong>
 
                                     <ul class="mb-0 mt-2">
-                                        <li>Send USDT using the TRON (TRC20) network only.</li>
+                                        {% if isTrxPayment %}
+                                            <li>Send TRX using the TRON network only.</li>
+                                            <li>Do not send USDT or any other cryptocurrency.</li>
+                                        {% else %}
+                                            <li>Send USDT using the TRON (TRC20) network only.</li>
+                                            <li>Do not send TRX or USDT on another network.</li>
+                                        {% endif %}
+
                                         <li>Send the exact amount displayed above.</li>
-                                        <li>Do not send BTC, USDT on another network, or any other cryptocurrency.</li>
                                         <li>Your tickets will be issued only after the payment is verified.</li>
                                         <li>Do not make another payment if you have already sent the funds.</li>
                                     </ul>
