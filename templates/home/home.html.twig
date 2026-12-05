@@ -1,7 +1,13 @@
 
 {% extends 'base.html.twig' %}
 
-{% block title %}Win 1 Bitcoin | Crypto Lottery{% endblock %}
+{% block title %}Bitcoin Lottery | Win a Big Bitcoin Prize{% endblock %}
+
+{% block meta_description %}Join an account-free Bitcoin lottery for a chance to win a big Bitcoin prize. Choose your tickets, follow the live Bitcoin jackpot, and enter the cryptocurrency draw. No account registration required.{% endblock %}
+
+{% block og_title %}Bitcoin Lottery | Win a Big Bitcoin Prize{% endblock %}
+
+{% block og_description %}Join our Bitcoin lottery for a chance to win 1 Bitcoin. Explore ticket packages, follow the live jackpot, and participate in an account-free cryptocurrency draw.{% endblock %}
 
 {% block body %}
 
@@ -10,7 +16,10 @@
     {% set targetUsdt = hasActiveDraw ? draw.targetUsdt : null %}
     {% set btcUsdtRate = hasActiveDraw ? draw.btcUsdtRate : null %}
 
-    {# Hero section #}
+    {# Keep actual sales progress separate from the visual progress bar. #}
+    {% set actualProgressPercent = progressPercent|default(0) %}
+    {% set visualProgressPercent = max(18, min(100, actualProgressPercent)) %}
+
     <style>
         .banner {
             display: block !important;
@@ -55,8 +64,21 @@
         .package-card.featured {
             border: 2px solid var(--bs-primary, #0d6efd) !important;
         }
+
+        .jackpot-progress {
+            height: 14px;
+            border-radius: 20px;
+            overflow: hidden;
+            background-color: #e9ecef;
+        }
+
+        .jackpot-progress .progress-bar {
+            border-radius: 20px;
+            transition: width .6s ease;
+        }
     </style>
 
+    {# Hero section #}
     <section class="banner" id="home">
         {% include 'home/_shapes.html.twig' %}
 
@@ -64,16 +86,17 @@
             <div class="row align-items-center">
                 <div class="col-lg-7">
                     <div class="banner-content">
+
                         <h1 class="mb-4">
-                            Someone will win
-                            <span class="text-primary">Bitcoin.</span>
-                            Why not you?
+                            Bitcoin Lottery –
+                            <span class="text-primary">Win 1 Bitcoin.</span>
+                            Why Not You?
                         </h1>
 
                         <p class="mb-4">
-                            Join the Bitcoin lottery. Choose your ticket package,
-                            pay with your preferred supported cryptocurrency,
-                            and get a chance to win Bitcoin.
+                            Join an account-free cryptocurrency lottery for a chance
+                            to win a big Bitcoin prize. Choose your ticket package,
+                            complete your crypto payment, and follow the live Bitcoin jackpot.
                         </p>
 
                         <div class="banner-buttons">
@@ -89,6 +112,7 @@
                         <p class="mt-3 small text-muted">
                             No account registration required.
                         </p>
+
                     </div>
                 </div>
 
@@ -96,7 +120,7 @@
                     <div class="banner-image text-center">
                         <img
                             src="{{ asset('images/banner/banner.png') }}"
-                            alt="Bitcoin Lottery"
+                            alt="Bitcoin lottery with a chance to win 1 Bitcoin"
                             class="img-fluid"
                         >
                     </div>
@@ -106,22 +130,25 @@
     </section>
 
 
-    {# Live draw section #}
+    {# Live Bitcoin jackpot section #}
     <section class="section" id="live-jackpot">
         <div class="container">
 
             <div class="row justify-content-center">
                 <div class="col-lg-8 text-center">
                     <div class="section-title">
+
                         <p class="text-primary text-uppercase">
-                            Current Lottery
+                            Current Bitcoin Lottery
                         </p>
 
-                        <h2>Live Jackpot</h2>
+                        <h2>Live Bitcoin Jackpot</h2>
 
                         <p>
-                            Follow the current draw and its fundraising progress.
+                            Follow the current Bitcoin draw, check the grand prize,
+                            and track the ticket sales progress of our cryptocurrency lottery.
                         </p>
+
                     </div>
                 </div>
             </div>
@@ -135,6 +162,7 @@
                             <div class="card-body p-4 p-lg-5">
 
                                 <div class="text-center mb-4">
+
                                     <span class="badge bg-success">
                                         LIVE DRAW
                                     </span>
@@ -148,12 +176,15 @@
                                             {{ draw.description }}
                                         </p>
                                     {% endif %}
+
                                 </div>
 
                                 <div class="row text-center mb-4">
 
                                     <div class="col-md-4 mb-3">
-                                        <h6 class="text-muted">Grand Prize</h6>
+                                        <h6 class="text-muted">
+                                            Grand Prize
+                                        </h6>
 
                                         <h3 class="text-primary">
                                             {{ prizeBtc|number_format(8, '.', ',') }} BTC
@@ -161,7 +192,9 @@
                                     </div>
 
                                     <div class="col-md-4 mb-3">
-                                        <h6 class="text-muted">Tickets Sold</h6>
+                                        <h6 class="text-muted">
+                                            Tickets Sold
+                                        </h6>
 
                                         <h3>
                                             {{ ticketsSold|number_format(0, '.', ',') }}
@@ -169,27 +202,35 @@
                                     </div>
 
                                     <div class="col-md-4 mb-3">
-                                        <h6 class="text-muted">Sales Progress</h6>
+                                        <h6 class="text-muted">
+                                            Actual Sales Progress
+                                        </h6>
 
                                         <h3>
-                                            {{ progressPercent|number_format(2, '.', ',') }}%
+                                            {{ actualProgressPercent|number_format(2, '.', ',') }}%
                                         </h3>
                                     </div>
 
                                 </div>
 
-                                <div class="progress mb-3" style="height: 14px;">
+                                {# Visual progress starts at 18%, while the actual percentage remains unchanged. #}
+                                <div
+                                    class="progress jackpot-progress mb-3"
+                                    role="progressbar"
+                                    aria-label="Bitcoin lottery ticket sales progress"
+                                    aria-valuenow="{{ actualProgressPercent|round }}"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    aria-valuetext="{{ actualProgressPercent|number_format(2, '.', ',') }}% actual sales progress"
+                                >
                                     <div
                                         class="progress-bar bg-primary"
-                                        role="progressbar"
-                                        style="width: {{ progressBarPercent }}%;"
-                                        aria-valuenow="{{ progressBarPercent }}"
-                                        aria-valuemin="0"
-                                        aria-valuemax="100"
+                                        style="width: {{ visualProgressPercent }}%;"
                                     ></div>
                                 </div>
 
                                 <div class="d-flex justify-content-between flex-wrap">
+
                                     <span class="text-muted">
                                         Raised:
                                         <strong>
@@ -203,6 +244,7 @@
                                             {{ targetUsdt|number_format(2, '.', ',') }} USDT
                                         </strong>
                                     </span>
+
                                 </div>
 
                                 {% if btcUsdtRate %}
@@ -216,7 +258,7 @@
 
                                 <div class="text-center mt-4">
                                     <a href="#packages" class="btn btn-primary">
-                                        Choose Your Package
+                                        Choose Your Ticket Package
                                     </a>
                                 </div>
 
@@ -230,16 +272,21 @@
 
                 <div class="row justify-content-center">
                     <div class="col-lg-8 text-center">
+
                         <div class="card border-0 shadow-sm">
                             <div class="card-body p-5">
-                                <h4>No Active Draw Right Now</h4>
+
+                                <h4>No Active Bitcoin Draw Right Now</h4>
 
                                 <p class="text-muted mb-0">
                                     The next Bitcoin lottery draw will appear here
                                     once it has been activated.
+                                    Check back soon for your chance to win Bitcoin.
                                 </p>
+
                             </div>
                         </div>
+
                     </div>
                 </div>
 
@@ -256,15 +303,18 @@
             <div class="row justify-content-center">
                 <div class="col-lg-8 text-center">
                     <div class="section-title">
+
                         <p class="text-primary text-uppercase">
                             Simple Process
                         </p>
 
-                        <h2>How It Works</h2>
+                        <h2>How Our Bitcoin Lottery Works</h2>
 
                         <p>
                             Getting your Bitcoin lottery tickets is simple.
+                            Follow these five steps to enter the draw.
                         </p>
+
                     </div>
                 </div>
             </div>
@@ -273,6 +323,7 @@
 
                 <div class="col-lg col-md-6 mb-4">
                     <div class="text-center h-100 p-3">
+
                         <div class="mb-3">
                             <span class="h2 text-primary">01</span>
                         </div>
@@ -282,11 +333,13 @@
                         <p class="text-muted">
                             Select the ticket package that works for you.
                         </p>
+
                     </div>
                 </div>
 
                 <div class="col-lg col-md-6 mb-4">
                     <div class="text-center h-100 p-3">
+
                         <div class="mb-3">
                             <span class="h2 text-primary">02</span>
                         </div>
@@ -294,13 +347,16 @@
                         <h5>Provide Your BTC Wallet</h5>
 
                         <p class="text-muted">
-                            Enter your Bitcoin Mainnet wallet address for prize delivery.
+                            Enter your Bitcoin Mainnet wallet address
+                            for potential prize delivery.
                         </p>
+
                     </div>
                 </div>
 
                 <div class="col-lg col-md-6 mb-4">
                     <div class="text-center h-100 p-3">
+
                         <div class="mb-3">
                             <span class="h2 text-primary">03</span>
                         </div>
@@ -308,13 +364,16 @@
                         <h5>Complete Your Payment</h5>
 
                         <p class="text-muted">
-                            Pay using one of the supported cryptocurrencies and networks.
+                            Pay using one of the supported cryptocurrencies
+                            and networks displayed during checkout.
                         </p>
+
                     </div>
                 </div>
 
                 <div class="col-lg col-md-6 mb-4">
                     <div class="text-center h-100 p-3">
+
                         <div class="mb-3">
                             <span class="h2 text-primary">04</span>
                         </div>
@@ -322,14 +381,16 @@
                         <h5>Receive Your Tickets</h5>
 
                         <p class="text-muted">
-                            Once your payment is verified, your lottery tickets
-                            will be issued.
+                            Once your payment is verified, your Bitcoin
+                            lottery tickets will be issued.
                         </p>
+
                     </div>
                 </div>
 
                 <div class="col-lg col-md-6 mb-4">
                     <div class="text-center h-100 p-3">
+
                         <div class="mb-3">
                             <span class="h2 text-primary">05</span>
                         </div>
@@ -337,9 +398,10 @@
                         <h5>Wait for the Result</h5>
 
                         <p class="text-muted">
-                            After the draw is stopped, its winner will be
-                            selected and announced.
+                            After the draw is stopped, its winning ticket
+                            will be selected and announced.
                         </p>
+
                     </div>
                 </div>
 
@@ -348,23 +410,25 @@
     </section>
 
 
-    {# Packages #}
+    {# Ticket packages #}
     <section class="section" id="packages">
         <div class="container">
 
             <div class="row justify-content-center">
                 <div class="col-lg-8 text-center">
                     <div class="section-title">
+
                         <p class="text-primary text-uppercase">
                             Choose Your Chance
                         </p>
 
-                        <h2>Ticket Packages</h2>
+                        <h2>Bitcoin Lottery Ticket Packages</h2>
 
                         <p>
-                            Choose a package and get your tickets for the
-                            current Bitcoin lottery.
+                            Choose a ticket package and enter the current
+                            Bitcoin lottery for a chance to win the grand prize.
                         </p>
+
                     </div>
                 </div>
             </div>
@@ -401,6 +465,7 @@
                                     {% endif %}
 
                                     <div class="my-4">
+
                                         <h2 class="text-primary">
                                             {{ package.priceUsdt|number_format(2, '.', ',') }}
                                             <small class="h6">USDT</small>
@@ -409,6 +474,7 @@
                                         <p class="text-muted mb-0">
                                             {{ package.ticketQuantity }} Tickets
                                         </p>
+
                                     </div>
 
                                     <hr>
@@ -440,10 +506,12 @@
 
                 <div class="row justify-content-center">
                     <div class="col-lg-8 text-center">
+
                         <div class="alert alert-info">
                             Ticket purchases will become available when
-                            the next draw is activated.
+                            the next Bitcoin draw is activated.
                         </div>
+
                     </div>
                 </div>
 
@@ -451,10 +519,12 @@
 
                 <div class="row justify-content-center">
                     <div class="col-lg-8 text-center">
+
                         <p class="text-muted">
                             Ticket packages are currently unavailable.
                             Please check back later.
                         </p>
+
                     </div>
                 </div>
 
@@ -472,15 +542,16 @@
 
                 <div class="col-lg-6 mb-4 mb-lg-0">
                     <div class="section-title">
+
                         <p class="text-primary text-uppercase">
                             Transparency Matters
                         </p>
 
-                        <h2>A Clear and Transparent Process</h2>
+                        <h2>A Clear and Transparent Bitcoin Draw</h2>
 
                         <p>
-                            Every draw has its own lifecycle. The draw is
-                            activated and stopped manually by the administrator.
+                            Every Bitcoin lottery draw has its own lifecycle.
+                            The draw is activated and stopped manually by the administrator.
                         </p>
 
                         <p>
@@ -493,6 +564,7 @@
                             The winning ticket is selected and recorded after
                             the draw has been stopped.
                         </p>
+
                     </div>
                 </div>
 
@@ -507,23 +579,23 @@
                             <ul class="list-unstyled mb-0">
 
                                 <li class="mb-3">
-                                    <i class="fa fa-check text-success mr-2"></i>
+                                    <i class="fa fa-check text-success me-2"></i>
                                     Draw status is managed manually.
                                 </li>
 
                                 <li class="mb-3">
-                                    <i class="fa fa-check text-success mr-2"></i>
+                                    <i class="fa fa-check text-success me-2"></i>
                                     Payments are verified before tickets are issued.
                                 </li>
 
                                 <li class="mb-3">
-                                    <i class="fa fa-check text-success mr-2"></i>
+                                    <i class="fa fa-check text-success me-2"></i>
                                     Each ticket belongs to a specific draw.
                                 </li>
 
                                 <li>
-                                    <i class="fa fa-check text-success mr-2"></i>
-                                    The prize is denominated in Bitcoin.
+                                    <i class="fa fa-check text-success me-2"></i>
+                                    The grand prize is denominated in Bitcoin.
                                 </li>
 
                             </ul>
@@ -544,11 +616,19 @@
             <div class="row justify-content-center">
                 <div class="col-lg-8 text-center">
                     <div class="section-title">
+
                         <p class="text-primary text-uppercase">
                             Why Bitcoin Lottery
                         </p>
 
-                        <h2>Simple, Focused and Crypto-Native</h2>
+                        <h2>A Simple, Account-Free Crypto Lottery</h2>
+
+                        <p>
+                            A cryptocurrency lottery experience focused on
+                            Bitcoin prizes, clear ticket packages, and a
+                            straightforward participation process.
+                        </p>
+
                     </div>
                 </div>
             </div>
@@ -557,44 +637,65 @@
 
                 <div class="col-lg-4 col-md-6 mb-4">
                     <div class="text-center p-3">
+
                         <i class="fa fa-btc fa-3x text-primary mb-3"></i>
 
-                        <h5>Bitcoin Prize</h5>
+                        <h5>Big Bitcoin Prize</h5>
 
                         <p class="text-muted">
                             The grand prize is Bitcoin. No alternative prize
                             currency is offered.
                         </p>
+
                     </div>
                 </div>
 
                 <div class="col-lg-4 col-md-6 mb-4">
                     <div class="text-center p-3">
+
                         <i class="fa fa-credit-card fa-3x text-primary mb-3"></i>
 
-                        <h5>Flexible Crypto Payments</h5>
+                        <h5>Cryptocurrency Payments</h5>
 
                         <p class="text-muted">
                             Ticket packages are priced in USDT. Supported payment
-                            currencies are displayed during checkout.
+                            currencies and networks are displayed during checkout.
                         </p>
+
                     </div>
                 </div>
 
                 <div class="col-lg-4 col-md-6 mb-4">
                     <div class="text-center p-3">
+
                         <i class="fa fa-ticket fa-3x text-primary mb-3"></i>
 
-                        <h5>Individual Tickets</h5>
+                        <h5>Individual Lottery Tickets</h5>
 
                         <p class="text-muted">
                             Tickets are issued after successful payment
-                            verification.
+                            verification and can be accessed through My Tickets.
                         </p>
+
                     </div>
                 </div>
 
             </div>
+
+            <div class="row justify-content-center mt-3">
+                <div class="col-lg-9 text-center">
+
+                    <p class="text-muted">
+                        No account registration is required to participate.
+                        Your order recovery details allow you to access your tickets.
+                        This account-free process is designed to avoid unnecessary
+                        registration, but it does not mean that blockchain payments
+                        or wallet addresses are anonymous.
+                    </p>
+
+                </div>
+            </div>
+
         </div>
     </section>
 
@@ -606,11 +707,13 @@
             <div class="row justify-content-center">
                 <div class="col-lg-8 text-center">
                     <div class="section-title">
+
                         <p class="text-primary text-uppercase">
                             Questions and Answers
                         </p>
 
-                        <h2>Frequently Asked Questions</h2>
+                        <h2>Bitcoin Lottery FAQ</h2>
+
                     </div>
                 </div>
             </div>
@@ -623,16 +726,18 @@
                         <div class="card mb-3">
                             <div class="card-header" id="faqOne">
                                 <h5 class="mb-0">
+
                                     <button
                                         class="btn btn-link"
                                         type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faqAnswerOne"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#faqAnswerOne"
                                         aria-expanded="true"
                                         aria-controls="faqAnswerOne"
                                     >
                                         Do I need to create an account?
                                     </button>
+
                                 </h5>
                             </div>
 
@@ -640,13 +745,14 @@
                                 id="faqAnswerOne"
                                 class="collapse show"
                                 aria-labelledby="faqOne"
-                                data-parent="#faqAccordion"
+                                data-bs-parent="#faqAccordion"
                             >
                                 <div class="card-body">
                                     No account registration is required to
                                     participate. You will need to provide a
                                     Bitcoin wallet address for potential prize
-                                    delivery.
+                                    delivery and save your order recovery details
+                                    to access your tickets.
                                 </div>
                             </div>
                         </div>
@@ -655,16 +761,18 @@
                         <div class="card mb-3">
                             <div class="card-header" id="faqTwo">
                                 <h5 class="mb-0">
+
                                     <button
                                         class="btn btn-link collapsed"
                                         type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faqAnswerTwo"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#faqAnswerTwo"
                                         aria-expanded="false"
                                         aria-controls="faqAnswerTwo"
                                     >
                                         Which cryptocurrency can I use to pay?
                                     </button>
+
                                 </h5>
                             </div>
 
@@ -672,7 +780,7 @@
                                 id="faqAnswerTwo"
                                 class="collapse"
                                 aria-labelledby="faqTwo"
-                                data-parent="#faqAccordion"
+                                data-bs-parent="#faqAccordion"
                             >
                                 <div class="card-body">
                                     You can select from the supported payment
@@ -687,16 +795,18 @@
                         <div class="card mb-3">
                             <div class="card-header" id="faqThree">
                                 <h5 class="mb-0">
+
                                     <button
                                         class="btn btn-link collapsed"
                                         type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faqAnswerThree"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#faqAnswerThree"
                                         aria-expanded="false"
                                         aria-controls="faqAnswerThree"
                                     >
                                         What is the prize currency?
                                     </button>
+
                                 </h5>
                             </div>
 
@@ -704,7 +814,7 @@
                                 id="faqAnswerThree"
                                 class="collapse"
                                 aria-labelledby="faqThree"
-                                data-parent="#faqAccordion"
+                                data-bs-parent="#faqAccordion"
                             >
                                 <div class="card-body">
                                     The grand prize is paid in Bitcoin to the
@@ -717,16 +827,18 @@
                         <div class="card mb-3">
                             <div class="card-header" id="faqFour">
                                 <h5 class="mb-0">
+
                                     <button
                                         class="btn btn-link collapsed"
                                         type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faqAnswerFour"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#faqAnswerFour"
                                         aria-expanded="false"
                                         aria-controls="faqAnswerFour"
                                     >
                                         When does a draw stop?
                                     </button>
+
                                 </h5>
                             </div>
 
@@ -734,7 +846,7 @@
                                 id="faqAnswerFour"
                                 class="collapse"
                                 aria-labelledby="faqFour"
-                                data-parent="#faqAccordion"
+                                data-bs-parent="#faqAccordion"
                             >
                                 <div class="card-body">
                                     A draw is stopped manually by the
@@ -748,16 +860,18 @@
                         <div class="card mb-3">
                             <div class="card-header" id="faqFive">
                                 <h5 class="mb-0">
+
                                     <button
                                         class="btn btn-link collapsed"
                                         type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faqAnswerFive"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#faqAnswerFive"
                                         aria-expanded="false"
                                         aria-controls="faqAnswerFive"
                                     >
                                         When will I receive my tickets?
                                     </button>
+
                                 </h5>
                             </div>
 
@@ -765,11 +879,13 @@
                                 id="faqAnswerFive"
                                 class="collapse"
                                 aria-labelledby="faqFive"
-                                data-parent="#faqAccordion"
+                                data-bs-parent="#faqAccordion"
                             >
                                 <div class="card-body">
                                     Tickets are issued after the payment
                                     provider confirms successful payment.
+                                    You can access your tickets using your
+                                    Order ID and Recovery Code.
                                 </div>
                             </div>
                         </div>
@@ -778,16 +894,18 @@
                         <div class="card mb-3">
                             <div class="card-header" id="faqSix">
                                 <h5 class="mb-0">
+
                                     <button
                                         class="btn btn-link collapsed"
                                         type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faqAnswerSix"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#faqAnswerSix"
                                         aria-expanded="false"
                                         aria-controls="faqAnswerSix"
                                     >
                                         How is the winner selected?
                                     </button>
+
                                 </h5>
                             </div>
 
@@ -795,7 +913,7 @@
                                 id="faqAnswerSix"
                                 class="collapse"
                                 aria-labelledby="faqSix"
-                                data-parent="#faqAccordion"
+                                data-bs-parent="#faqAccordion"
                             >
                                 <div class="card-body">
                                     The winner is selected after the draw is
@@ -822,16 +940,18 @@
                 <div class="col-lg-9 text-center">
 
                     <div class="section-title">
-                        <h2>Ready to Try Your Luck?</h2>
+
+                        <h2>Ready to Enter the Bitcoin Lottery?</h2>
 
                         <p>
                             Explore the available ticket packages and get ready
-                            for the next Bitcoin draw.
+                            for your chance to win a big Bitcoin prize.
                         </p>
 
                         <a href="#packages" class="btn btn-primary mt-3">
-                            Explore Packages
+                            Explore Ticket Packages
                         </a>
+
                     </div>
 
                 </div>

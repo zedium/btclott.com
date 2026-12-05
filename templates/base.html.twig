@@ -1,15 +1,21 @@
 
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
     <meta charset="utf-8">
-    <title>{% block title %}Welcome!{% endblock %}</title>
+    <title>{% block title %}Bitcoin Lottery | Win a Big Bitcoin Prize{% endblock %}</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-    <meta name="description" content="Bitcoin lottery. Choose your ticket package and get a chance to win Bitcoin.">
+    <meta name="description" content="{% block meta_description %}Join an account-free Bitcoin lottery for a chance to win a big Bitcoin prize. Choose your tickets, follow the live jackpot, and enter the cryptocurrency draw.{% endblock %}">
     <meta name="author" content="Bitcoin Lottery">
+    <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
+
+    {# Open Graph metadata #}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{% block og_title %}Bitcoin Lottery | Win a Big Bitcoin Prize{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Join an account-free Bitcoin lottery for a chance to win a big Bitcoin prize. Follow the live jackpot and explore available ticket packages.{% endblock %}">
+    <meta property="og:site_name" content="Bitcoin Lottery">
 
     <link rel="shortcut icon" href="{{ asset('images/favicon.png') }}" type="image/x-icon">
     <link rel="icon" href="{{ asset('images/favicon.png') }}" type="image/x-icon">
@@ -27,12 +33,10 @@
     <link rel="stylesheet" href="{{ asset('plugins/font-awesome/brands.css') }}">
     <link rel="stylesheet" href="{{ asset('plugins/font-awesome/solid.css') }}">
 
+    {# Bootstrap 5 CSS #}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
     {% block stylesheets %}
-    {% endblock %}
-
-    {% block javascripts %}
     {% endblock %}
 
     {# Main Style Sheet #}
@@ -51,6 +55,9 @@
             cursor: pointer;
         }
     </style>
+
+    {% block javascripts %}
+    {% endblock %}
 </head>
 
 <body>
@@ -62,7 +69,7 @@
         <div class="container">
 
             {# Logo #}
-            <a class="navbar-brand" href="{{ path('app_home') }}">
+            <a class="navbar-brand" href="{{ path('app_home') }}" aria-label="Bitcoin Lottery Home">
                 <img
                     loading="lazy"
                     decoding="async"
@@ -153,7 +160,6 @@
 {# Page content #}
 {% block body %}{% endblock %}
 
-
 {# Footer #}
 <footer class="section-sm bg-tertiary">
 
@@ -197,7 +203,6 @@
                 </div>
             </div>
 
-
             <div class="col-lg-3 col-md-4 col-6 mb-4">
                 <div class="footer-widget">
 
@@ -228,7 +233,6 @@
                 </div>
             </div>
 
-
             <div class="col-lg-4 col-md-12 newsletter-form">
                 <div style="background-color: #F4F4F4; padding: 35px;">
 
@@ -237,8 +241,8 @@
                     </h5>
 
                     <p class="mb-0">
-                        Choose your ticket package, complete your payment,
-                        and get a chance to win Bitcoin.
+                        Choose your ticket package, complete your cryptocurrency
+                        payment, and get a chance to win a Bitcoin prize.
                     </p>
 
                 </div>
@@ -246,11 +250,10 @@
 
         </div>
 
-
         <div class="row align-items-center mt-5 text-center text-md-start">
 
             <div class="col-lg-4">
-                <a href="{{ path('app_home') }}">
+                <a href="{{ path('app_home') }}" aria-label="Bitcoin Lottery Home">
                     <img
                         loading="lazy"
                         decoding="async"
@@ -293,10 +296,8 @@
 
 </footer>
 
-
 {# JavaScript Plugins #}
 <script src="{{ asset('plugins/jquery/jquery.min.js') }}"></script>
-<script src="{{ asset('plugins/bootstrap/bootstrap.min.js') }}"></script>
 <script src="{{ asset('plugins/slick/slick.min.js') }}"></script>
 <script src="{{ asset('plugins/scrollmenu/scrollmenu.min.js') }}"></script>
 
