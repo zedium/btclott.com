@@ -23,14 +23,17 @@ final class NowPaymentsMinimumAmountController extends AbstractController
         NowPaymentsMinimumAmountService $minimumAmountService
     ): JsonResponse {
         try {
-            $result = $minimumAmountService->getMinimumAmount();
+            $results = $minimumAmountService->getAllMinimumAmounts();
 
             return $this->json(
                 [
                     'success' => true,
                     'provider' => 'NOWPayments',
-                    'message' => 'Minimum payment amount retrieved successfully.',
-                    'result' => $result,
+                    'message' => 'Minimum payment amounts retrieved successfully.',
+                    'results' => [
+                        'USDT_TRON' => $results['usdttrc20'],
+                        'TRX' => $results['trx'],
+                    ],
                 ],
                 JsonResponse::HTTP_OK,
                 [
